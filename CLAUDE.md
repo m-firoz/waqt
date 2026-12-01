@@ -308,6 +308,12 @@ Waqt writes its live state to **`%APPDATA%\Waqt\state.json`** whenever state cha
 ```
 `status`: `open | closing`. `current` is `null` between prayers. Write atomically (temp file + rename).
 
+Implementation notes (Milestone 12):
+- Content is built by core `buildStateFile` (`packages/core/src/stateFile.ts`, tested); the desktop writes it from `src/app/stateWriter.ts` via the Rust `write_state` command (`state.json.tmp` → rename over `state.json`).
+- Written when anything except `updatedAt` changes (checked on every engine update, ~5 s) and at least once a minute.
+- `current` is the prayer whose time is running now, **ticked or not** (`prayed` says which); `status` is `closing` from the end-tone moment (for Isha: before the end of the 1st/2nd third). Between prayers (including forbidden bands outside a window) it's `null`.
+- Additive fields beyond the example above: `current.name` / `next.name` ("Jumu'ah" on Fridays), `forbidden` = `{kind, endsAt}` or `null`, `ramadan` (bool). `location` is `null` until one is known. Existing fields never change meaning; bump `version` only for a breaking change.
+
 ---
 
 ## 12. Build order (milestones)

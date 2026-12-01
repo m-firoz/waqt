@@ -167,6 +167,24 @@ fn session_state(state: State<'_, AppState>) -> SessionSnapshot {
     state.session.snapshot()
 }
 
+/// Write Waqt's live state to `%APPDATA%\Waqt\state.json` for add-ons (spec §11).
+/// Atomic: written to a temporary file first, then renamed over the old one, so a reader never
+/// sees a half-written file. Returns the file's path.
+#[tauri::command]
+fn write_state(app: AppHandle, json: String) -> Result<String, String> {
+    if json.len() > 64 * 1024 {
+        return Err("state too large".into());
+    }
+    let dir = app.path().data_dir().map_err(|e| e.to_string())?.join("Waqt");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
+    let path = dir.join("state.json");
+    let tmp = dir.join("state.json.tmp");
+    std::fs::write(&tmp, json.as_bytes()).map_err(|e| format!("can't write {}: {e}", tmp.display()))?;
+    // On Windows, rename replaces an existing file in one step.
+    std::fs::rename(&tmp, &path).map_err(|e| format!("can't replace {}: {e}", path.display()))?;
+    Ok(path.display().to_string())
+}
+
 /// Lets the (often hidden) window report status and errors to the terminal/log.
 #[tauri::command]
 fn frontend_log(level: String, message: String) {
@@ -198,7 +216,8 @@ pub fn run() {
             play_sound_bytes,
             stop_sound,
             session_state,
-            locate
+            locate,
+            write_state
         ])
         .on_menu_event(on_app_menu_event)
         .setup(|app| {

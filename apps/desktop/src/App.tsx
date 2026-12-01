@@ -3,6 +3,7 @@ import type { Engine, Snapshot } from "./app/engine";
 import { getEngine } from "./app/engine";
 import { syncAutostart } from "./app/autostart";
 import { installErrorReporting, log } from "./app/log";
+import { startStateWriter } from "./app/stateWriter";
 import { Panel } from "./panel/Panel";
 import { applyThemeCss, cssFor, getTheme, THEME_ISSUES } from "./theme/themes";
 import { startPill } from "./pill/pillController";
@@ -29,6 +30,7 @@ function App() {
           trayStarted = true;
           await startTray(engine);
           await startPill(engine);
+          startStateWriter(engine);
           const auto = await syncAutostart(engine.snapshot!.settings.system.autostart);
           const s = engine.snapshot!;
           log("info", `ready: pill="${s.pill.label}" mode=${s.pill.mode} hijri="${s.hijri?.date.label}" autostart=${auto}`);

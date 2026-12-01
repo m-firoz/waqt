@@ -19,6 +19,7 @@ export * from "./tray";
 export * from "./geo";
 export * from "./panel";
 export * from "./theme";
+export * from "./stateFile";
 export { STRINGS, formatClock, formatCountdown, formatMinutes } from "./strings";
 export {
   addDays,
