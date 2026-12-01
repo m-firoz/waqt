@@ -5,6 +5,7 @@ import { AboutView } from "./AboutView";
 import { LogView } from "./LogView";
 import { registerTabSetter, type Tab } from "./nav";
 import { SettingsView } from "./SettingsView";
+import { SunPathHeader } from "./SunPathHeader";
 import { TEXT } from "./text";
 import { TodayView } from "./TodayView";
 import "./panel.css";
@@ -29,6 +30,7 @@ export function Panel({ engine, snap }: { engine: Engine; snap: Snapshot }) {
           {!snap.locationMissing && <span className="panel-muted"> · {snap.location.name}</span>}
         </div>
         {hijri?.moonSightingHint && <div className="panel-muted panel-small">{TEXT.today.moonHint}</div>}
+        {!snap.locationMissing && <SunPathHeader snap={snap} />}
       </header>
 
       <nav className="panel-tabs" role="tablist">

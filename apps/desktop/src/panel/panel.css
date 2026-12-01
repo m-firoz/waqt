@@ -21,6 +21,9 @@ body {
   font-family: var(--font-display, var(--font-ui));
 }
 /* Optional theme motif before the status line (Calm: a crescent). */
+.panel-status {
+  letter-spacing: -0.01em;
+}
 .panel-status::before {
   content: var(--brand-glyph, none);
   margin-right: var(--space-2);
@@ -98,13 +101,26 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .today-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  border-radius: var(--radius-card, var(--radius-control));
+}
+/* Prayers are cards; forbidden times and Tahajjud are quieter lines between them. */
+.today-prayer {
+  background: var(--color-card-bg, transparent);
+  border: 1px solid var(--color-card-border, transparent);
+}
+.today-forbidden,
+.today-tahajjud {
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 .today-main {
   flex: 1;
@@ -129,6 +145,7 @@ body {
 }
 .today-row.state-current {
   background: var(--color-accent-soft);
+  border-color: var(--color-accent);
 }
 .today-row.state-past .today-name {
   font-weight: 400;
@@ -300,3 +317,35 @@ body {
   max-height: 16rem;
   overflow-y: auto;
 }
+
+/* Sun-path header. Sky colours come from the theme (--sky-*), with defaults here. */
+.sky {
+  margin-top: var(--space-2);
+  border-radius: var(--radius-card, 12px);
+  overflow: hidden;
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  color: var(--sky-ink);
+  line-height: 0;
+}
+.sky--night { --sky-top: var(--sky-night-top, #141233); --sky-bottom: var(--sky-night-bottom, #2f2b63); --sky-ink: var(--sky-night-ink, #e9e5ff); }
+.sky--dawn { --sky-top: var(--sky-dawn-top, #36397a); --sky-bottom: var(--sky-dawn-bottom, #f1ab84); --sky-ink: var(--sky-dawn-ink, #fff8f0); }
+.sky--day { --sky-top: var(--sky-day-top, #7dbbe8); --sky-bottom: var(--sky-day-bottom, #e8f4fc); --sky-ink: var(--sky-day-ink, #183450); }
+.sky--dusk { --sky-top: var(--sky-dusk-top, #4b2f70); --sky-bottom: var(--sky-dusk-bottom, #f19b69); --sky-ink: var(--sky-dusk-ink, #fff4ec); }
+.sky-ground { fill: var(--sky-ground, rgba(40, 20, 10, 0.22)); }
+.sky-horizon { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.sky-arc { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sky-arc--past { stroke-opacity: 0.9; }
+.sky-arc--future { stroke-opacity: 0.45; stroke-dasharray: 3 5; }
+.sky-mark circle { fill: currentColor; stroke: none; }
+.sky-mark--past circle { fill-opacity: 0.6; }
+.sky-mark--next circle,
+.sky-mark--current circle { fill: var(--sky-sun, #ffd37a); stroke: currentColor; stroke-width: 1.5; }
+.sky-mark text { fill: currentColor; font: 500 10px var(--font-ui); }
+.sky-mark--past text { fill-opacity: 0.7; }
+.sky-mark--next text,
+.sky-mark--current text { font-weight: 700; }
+.sky-sun circle { fill: var(--sky-sun, #ffd37a); }
+.sky-sun .sky-sun-glow { fill-opacity: 0.3; }
+.sky-moon circle { fill: var(--sky-moon, #f7f0dc); }
+.sky-moon .sky-moon-glow { fill-opacity: 0.18; }
+.sky-band { fill: currentColor; fill-opacity: 0.09; }
