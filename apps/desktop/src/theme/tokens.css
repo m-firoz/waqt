@@ -36,4 +36,10 @@
   --color-control-bg: rgba(127, 127, 127, 0.08);
   --color-control-bg-hover: rgba(127, 127, 127, 0.2);
   --color-notice-bg: rgba(224, 155, 0, 0.2);
+  --color-accent: #1b7f4c;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: rgba(27, 127, 76, 0.15);
+  --color-forbidden-text: #c62828;
+  --color-forbidden-soft: rgba(179, 38, 30, 0.12);
+  --color-tahajjud-text: #5c59c4;
 }

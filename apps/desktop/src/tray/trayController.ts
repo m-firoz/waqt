@@ -5,6 +5,7 @@ import { TrayIcon } from "@tauri-apps/api/tray";
 import { adjustHijriOffset, formatClock, prayerName, ringRemaining, trayIconText, trayTooltip } from "@waqt/core";
 import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
+import { openPanel } from "../panel/nav";
 import { drawTrayIcon, trayIconSize } from "./drawIcon";
 
 /** The tray is created in Rust (id "main"); this keeps its icon, tooltip and menu up to date. */
@@ -25,7 +26,7 @@ export async function startTray(engine: Engine): Promise<void> {
   const hijriInfo = await MenuItem.new({ id: "hijri-info", text: "Hijri date", enabled: false });
   const hijriPlus = await MenuItem.new({ id: "hijri-plus", text: "Hijri date +1 day", action: () => void engine.updateSettings((s) => adjustHijriOffset(s, 1)) });
   const hijriMinus = await MenuItem.new({ id: "hijri-minus", text: "Hijri date −1 day", action: () => void engine.updateSettings((s) => adjustHijriOffset(s, -1)) });
-  const settingsItem = await MenuItem.new({ id: "settings", text: "Settings…", action: () => void invoke("show_panel") });
+  const settingsItem = await MenuItem.new({ id: "settings", text: "Settings…", action: () => openPanel("settings") });
   const quitItem = await MenuItem.new({ id: "quit", text: "Quit Waqt", action: () => void invoke("quit_app") });
   const separator = () => PredefinedMenuItem.new({ item: "Separator" });
 

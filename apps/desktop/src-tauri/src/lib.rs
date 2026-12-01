@@ -173,6 +173,7 @@ pub fn run() {
     builder
         // SQLite storage. The schema is created/upgraded from TypeScript (src/storage/schema.ts).
         .plugin(tauri_plugin_sql::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             show_panel,
             quit_app,

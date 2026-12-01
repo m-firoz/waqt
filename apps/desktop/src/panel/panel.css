@@ -1,0 +1,263 @@
+/* The main window panel. Tokens only (src/theme/tokens.css). */
+html,
+body {
+  margin: 0;
+  background: var(--color-panel-bg);
+  color: var(--color-panel-fg);
+}
+.panel {
+  font: var(--panel-font);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.panel-head {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+.panel-status {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.panel-sub {
+  margin-top: var(--space-1);
+}
+.panel-muted {
+  color: var(--color-muted);
+}
+.panel-small {
+  font-size: 0.8rem;
+}
+.panel-badge {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+}
+.panel-tabs {
+  display: flex;
+  border-bottom: var(--control-border);
+  padding: 0 var(--space-3);
+  gap: var(--space-1);
+}
+.panel-tabs button {
+  font: inherit;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.panel-tabs button.active {
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+.panel button,
+.panel input,
+.panel select {
+  font: inherit;
+  color: inherit;
+}
+.panel button {
+  border-radius: var(--radius-control);
+  border: var(--control-border);
+  background: var(--color-control-bg);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+.panel button:hover:not(:disabled) {
+  background: var(--color-control-bg-hover);
+}
+.panel button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Today */
+.today {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+}
+.today-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.today-name {
+  font-weight: 600;
+}
+.today-time,
+.today-sub {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.today-tag {
+  margin-left: var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+}
+.today-row.state-current {
+  background: var(--color-accent-soft);
+}
+.today-row.state-past .today-name {
+  font-weight: 400;
+}
+.today-forbidden .today-name {
+  font-weight: 400;
+  color: var(--color-forbidden-text);
+}
+.today-forbidden.state-current {
+  background: var(--color-forbidden-soft);
+}
+.today-tahajjud .today-name {
+  font-weight: 400;
+  color: var(--color-tahajjud-text);
+}
+.today-tick[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+
+/* Log */
+.log-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.log-grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.log-grid th {
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: var(--space-1);
+}
+.log-grid tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+.log-grid td {
+  text-align: center;
+  padding: 2px;
+}
+.log-grid tr.is-today th {
+  color: var(--color-accent);
+}
+.panel .log-cell {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+.panel .log-cell.is-prayed {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+
+/* Settings */
+.settings-section {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--control-border);
+}
+.settings-section h3 {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+}
+.settings h4 {
+  font-size: 0.9rem;
+  margin: var(--space-3) 0 var(--space-1);
+}
+.settings-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+.settings-field select {
+  max-width: 60%;
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-3);
+}
+.settings-number {
+  width: 4rem;
+  text-align: right;
+}
+.panel .settings-number,
+.panel select {
+  border-radius: var(--radius-control);
+  border: var(--control-border);
+  background: var(--color-control-bg);
+  padding: var(--space-1);
+}
+.settings-check {
+  display: block;
+  margin: var(--space-1) 0;
+}
+.settings-choice {
+  border: none;
+  padding: 0;
+  margin: var(--space-2) 0;
+}
+.settings-choice legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.settings-choice label {
+  display: block;
+}
+.settings-buttons {
+  display: inline-flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.settings-adhan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.settings-adhan > span:first-child {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ticked buttons stay green on hover (beats the generic hover rule above). */
+.panel button.today-tick[aria-pressed="true"],
+.panel button.log-cell.is-prayed,
+.panel button.today-tick[aria-pressed="true"]:hover,
+.panel button.log-cell.is-prayed:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+.panel button.today-tick[aria-pressed="true"]:hover,
+.panel button.log-cell.is-prayed:hover {
+  filter: brightness(1.1);
+}

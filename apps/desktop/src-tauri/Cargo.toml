@@ -20,6 +20,8 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-sql = { version = "~2.6.0", features = ["sqlite"] }
 # Sound playback (MIT/Apache-2.0). Only the decoders Waqt needs: wav (built-in tones) and the
 # common formats an adhan recording might be in.
+# Native file picker for choosing an adhan file. Pinned to 2.8.x: 2.9.0 was a day old when added.
+tauri-plugin-dialog = "~2.8.4"
 rodio = { version = "0.23", default-features = false, features = ["playback", "wav", "mp3", "vorbis", "flac", "mp4"] }
 
 # Same version Tauri itself uses (no extra download): keeping the pill above the taskbar, and

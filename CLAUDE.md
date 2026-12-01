@@ -226,6 +226,15 @@ Everything configurable: calculation method, madhab, per-prayer adjustments, for
 
 Language: **English only** for v1 (but keep strings centralised so Bangla can be added later).
 
+Implementation notes (Milestone 10):
+- The main window is the panel (`src/panel/`): header (live pill text, Hijri date, Ramadan badge, location, moon-sighting hint) and three tabs — **Today**, **Log**, **Settings**. The tray's "Settings…" opens the Settings tab (`src/panel/nav.ts`); clicking the pill or tray icon opens it as it was.
+- Rows and the log grid come from core `panel.ts` (`getTodayRows`, `getLogPage`, tested). Before Fajr, Today also shows last night's Isha ("last night") and Tahajjud.
+- Log: 7 days per page, newest first, "Earlier"/"Later" paging with no limit. Any prayer whose window has opened can be ticked or unticked; future ones are disabled. Unticked cells are just blank.
+- Settings save as soon as they change; number fields save on Enter or leaving the field and are kept within `LIMITS`. Every change also goes through `normalizeSettings`, so nothing invalid is ever stored.
+- Adhan file: chosen with the official dialog plugin (`tauri-plugin-dialog` / `@tauri-apps/plugin-dialog`, pinned to 2.8.x — 2.9.0 was a day old), with Test/Stop/Clear. Built-in sounds have Test buttons.
+- Light/dark already works (CSS `color-scheme`; panel tokens use system colours). The theme choice (Calm / 8-bit) is saved now and takes effect in Milestone 11.
+- All panel wording is in `src/panel/text.ts`.
+
 ---
 
 ## 9. Themes ("wrappers")

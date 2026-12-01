@@ -9,6 +9,7 @@ import {
   isHijriSupported,
   isRamadan,
   localDateOf,
+  normalizeSettings,
   prayedSet,
   prayerKey,
   resolveDetectedLocation,
@@ -58,6 +59,8 @@ export interface Snapshot {
   locationMissing: boolean;
   /** Ask the user to pick a location: none saved and auto-locate couldn't find one (or is off). */
   locationPrompt: boolean;
+  /** Goes up whenever a tick is added or undone (so views showing other days can reload). */
+  prayedVersion: number;
 }
 
 type Listener = (s: Snapshot) => void;
@@ -95,6 +98,7 @@ export class Engine {
   private lastLocateAt = 0;
   private networkTimer: ReturnType<typeof setTimeout> | null = null;
   private locationPrompt = false;
+  private prayedVersion = 0;
 
   private constructor(
     readonly storage: Storage,
@@ -165,6 +169,7 @@ export class Engine {
       pillHiddenUntil: hiddenNow ? this.pillHiddenUntil : null,
       locationMissing: !this.location,
       locationPrompt: !this.location && this.locationPrompt,
+      prayedVersion: this.prayedVersion,
     };
     this.last = snap;
     for (const l of this.listeners) l(snap);
@@ -278,8 +283,14 @@ export class Engine {
       await stopSound();
     }
     await this.storage.addPrayerEvent({ prayer, prayerDate, type: prayed ? "prayed" : "unmarked" });
+    this.prayedVersion++;
     this.prayedLoadedFor = "";
     await this.refresh();
+  }
+
+  /** Ticked prayers (prayerKey set) for prayer dates in [from, to] — for the log view. */
+  async prayedBetween(from: string, to: string): Promise<Set<string>> {
+    return prayedSet(await this.storage.listPrayerEvents({ from, to }));
   }
 
   /** Tick the prayer that's open right now, if any. */
@@ -312,7 +323,10 @@ export class Engine {
 
   /** Change settings, save them, and refresh. */
   async updateSettings(change: (s: Settings) => Settings): Promise<void> {
-    this.settings = change(this.settings);
+    // Normalise so a bad value from any screen can never be saved (it's clamped or reset).
+    const { settings, issues } = normalizeSettings(change(this.settings));
+    if (issues.length) log("warn", `settings corrected: ${issues.join("; ")}`);
+    this.settings = settings;
     await this.storage.saveSettingsDocument(toSettingsDocument(this.settings));
     await this.refresh();
   }
