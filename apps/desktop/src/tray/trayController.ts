@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Image } from "@tauri-apps/api/image";
 import { Menu, MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu";
 import { TrayIcon } from "@tauri-apps/api/tray";
-import { adjustHijriOffset, prayerName, ringRemaining, trayIconText, trayTooltip } from "@waqt/core";
+import { adjustHijriOffset, formatClock, prayerName, ringRemaining, trayIconText, trayTooltip } from "@waqt/core";
 import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
 import { drawTrayIcon, trayIconSize } from "./drawIcon";
@@ -16,10 +16,11 @@ export async function startTray(engine: Engine): Promise<void> {
   }
 
   const markItem = await MenuItem.new({ id: "mark", text: "Mark prayed", enabled: false, action: () => void engine.markCurrentPrayed() });
+  // Shows the pill's real state: visible → turn it off; hidden for a while or off → show it now.
   const pillItem = await MenuItem.new({
     id: "pill",
     text: "Hide pill",
-    action: () => void engine.updateSettings((s) => ({ ...s, display: { ...s.display, pillEnabled: !s.display.pillEnabled } })),
+    action: () => void (engine.snapshot?.pillVisible ? engine.turnOffPill() : engine.showPill()),
   });
   const hijriInfo = await MenuItem.new({ id: "hijri-info", text: "Hijri date", enabled: false });
   const hijriPlus = await MenuItem.new({ id: "hijri-plus", text: "Hijri date +1 day", action: () => void engine.updateSettings((s) => adjustHijriOffset(s, 1)) });
@@ -68,12 +69,17 @@ export async function startTray(engine: Engine): Promise<void> {
       const hijriText = snap.hijri
         ? `${snap.hijri.date.label}${offset ? ` (${offset > 0 ? "+" : "−"}${Math.abs(offset)} day${Math.abs(offset) > 1 ? "s" : ""})` : ""}`
         : "Hijri date unavailable";
-      const mk = `${markText}|${pill.canTick}|${settings.display.pillEnabled}|${hijriText}|${offset}`;
+      const pillText = snap.pillVisible
+        ? "Hide pill"
+        : snap.pillHiddenUntil !== null
+          ? `Show pill now (hidden until ${formatClock(new Date(snap.pillHiddenUntil), snap.location.tz, settings.display.timeFormat)})`
+          : "Show pill";
+      const mk = `${markText}|${pill.canTick}|${pillText}|${hijriText}|${offset}`;
       if (mk !== menuKey) {
         menuKey = mk;
         await markItem.setText(markText);
         await markItem.setEnabled(Boolean(current));
-        await pillItem.setText(settings.display.pillEnabled ? "Hide pill" : "Show pill");
+        await pillItem.setText(pillText);
         await hijriInfo.setText(hijriText);
         await hijriPlus.setEnabled(offset < 2);
         await hijriMinus.setEnabled(offset > -2);

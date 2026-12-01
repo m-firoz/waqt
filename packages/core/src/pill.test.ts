@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CALC_SETTINGS,
   DEFAULT_REMINDER_SETTINGS,
+  formatClock,
   formatCountdown,
   getPillState,
   getSchedulesAround,
@@ -131,6 +132,16 @@ describe("very short windows", () => {
   it("is amber from the moment the window opens", () => {
     const longLead: ReminderSettings = { ...DEFAULT_REMINDER_SETTINGS, endWarningMinutes: 90 };
     expect(pill("2026-12-01", "17:15", { settings: longLead })).toMatchObject({ mode: "closing", label: "Maghrib ends in 75m" });
+  });
+});
+
+describe("formatClock", () => {
+  it("shows clock times in the location's zone, 24h or 12h", () => {
+    const t = at("2026-12-01", "17:26");
+    expect(formatClock(t, "Asia/Dhaka", "24h")).toBe("17:26");
+    expect(formatClock(t, "Asia/Dhaka", "12h")).toBe("5:26 pm");
+    expect(formatClock(at("2026-12-01", "00:05"), "Asia/Dhaka", "12h")).toBe("12:05 am");
+    expect(formatClock(t, "Europe/London", "24h")).toBe("11:26");
   });
 });
 

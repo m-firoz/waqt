@@ -36,23 +36,26 @@ export function defaultPillPosition(workArea: Rect, pill: { width: number; heigh
   };
 }
 
-/** Is enough of the pill on some screen to see and grab it? (A monitor may have been unplugged.) */
-export function isUsablePosition(pos: Point, pill: { width: number; height: number }, workAreas: Rect[]): boolean {
+/**
+ * Is enough of the pill on some screen to see and grab it? (A monitor may have been unplugged.)
+ * `screens` are whole monitors, taskbars included — the pill may sit on top of a taskbar.
+ */
+export function isUsablePosition(pos: Point, pill: { width: number; height: number }, screens: Rect[]): boolean {
   const rect = { ...pos, ...pill };
-  return workAreas.some((w) => {
+  return screens.some((w) => {
     const o = overlap(rect, w);
     return o.width >= Math.min(MIN_VISIBLE.width, pill.width) && o.height >= Math.min(MIN_VISIBLE.height, pill.height);
   });
 }
 
 /**
- * Keep the pill fully inside the work area it is mostly on (e.g. after it grew wider near the
+ * Keep the pill fully on the screen it is mostly on (e.g. after it grew wider near the
  * right edge). Positions that are already inside are returned unchanged.
  */
-export function clampIntoWorkArea(pos: Point, pill: { width: number; height: number }, workAreas: Rect[]): Point {
-  if (workAreas.length === 0) return pos;
+export function clampOntoScreen(pos: Point, pill: { width: number; height: number }, screens: Rect[]): Point {
+  if (screens.length === 0) return pos;
   const rect = { ...pos, ...pill };
-  const best = workAreas
+  const best = screens
     .map((w) => ({ w, o: overlap(rect, w) }))
     .sort((a, b) => b.o.width * b.o.height - a.o.width * a.o.height)[0].w;
   const x = Math.min(Math.max(pos.x, best.x), best.x + best.width - pill.width);
@@ -64,9 +67,9 @@ export function clampIntoWorkArea(pos: Point, pill: { width: number; height: num
 export function initialPillPosition(
   saved: Point | null,
   pill: { width: number; height: number },
-  workAreas: Rect[],
+  screens: Rect[],
   primary: { workArea: Rect; scaleFactor: number },
 ): Point {
-  if (saved && isUsablePosition(saved, pill, workAreas)) return clampIntoWorkArea(saved, pill, workAreas);
+  if (saved && isUsablePosition(saved, pill, screens)) return clampOntoScreen(saved, pill, screens);
   return defaultPillPosition(primary.workArea, pill, primary.scaleFactor);
 }

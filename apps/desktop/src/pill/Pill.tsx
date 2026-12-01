@@ -1,25 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { Menu, MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { log } from "../app/log";
 import { PILL_EVENTS, type PillAction, type PillSize, type PillView } from "./protocol";
 import "./pill.css";
 
 const DRAG_THRESHOLD_PX = 4;
 const sendAction = (action: PillAction) => void emit(PILL_EVENTS.action, action);
 
-async function showContextMenu() {
-  const menu = await Menu.new({
-    items: [
-      await MenuItem.new({ id: "hide-hour", text: "Hide for 1 hour", action: () => sendAction("hide-hour") }),
-      await MenuItem.new({ id: "hide-next", text: "Hide until the next prayer", action: () => sendAction("hide-next-prayer") }),
-      await MenuItem.new({ id: "off", text: "Turn off the pill", action: () => sendAction("turn-off") }),
-      await PredefinedMenuItem.new({ item: "Separator" }),
-      await MenuItem.new({ id: "open", text: "Open Waqt", action: () => void invoke("show_panel") }),
-    ],
-  });
-  await menu.popup();
+/**
+ * The right-click menu is built and shown by Rust (`show_pill_menu`), which sends the choice to
+ * the main window. A menu built here wouldn't receive clicks reliably, because this window is
+ * deliberately unable to take focus.
+ */
+function showContextMenu() {
+  invoke("show_pill_menu").catch((e) => log("error", `Pill menu failed: ${e}`));
 }
 
 /** The floating pill. It only draws what the main window sends and reports what the user does. */
@@ -80,7 +76,7 @@ export function Pill() {
       onMouseLeave={() => (press.current = null)}
       onContextMenu={(e) => {
         e.preventDefault();
-        void showContextMenu();
+        showContextMenu();
       }}
       role="status"
       aria-live="polite"

@@ -2,7 +2,15 @@
  * Every user-facing string the core produces, in one place (English only for v1;
  * kept central so Bangla can be added later).
  */
+import { DateTime } from "luxon";
 import type { ForbiddenKind } from "./schedule";
+import type { TimeFormat } from "./settings";
+
+/** A clock time in the location's zone, e.g. "17:26" (24h) or "5:26 pm" (12h). */
+export function formatClock(instant: Date, tz: string, format: TimeFormat): string {
+  const dt = DateTime.fromJSDate(instant, { zone: tz });
+  return format === "12h" ? dt.toFormat("h:mm a").toLowerCase() : dt.toFormat("HH:mm");
+}
 
 const ORDINAL = { 1: "1st", 2: "2nd" } as const;
 

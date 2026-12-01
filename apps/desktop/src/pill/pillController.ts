@@ -4,11 +4,18 @@ import { Window, availableMonitors, primaryMonitor, type Monitor } from "@tauri-
 import { PRAYERS, prayerName } from "@waqt/core";
 import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
-import { clampIntoWorkArea, initialPillPosition, type Point, type Rect } from "./placement";
+import { clampOntoScreen, initialPillPosition, type Point, type Rect } from "./placement";
 import { PILL_EVENTS, type PillAction, type PillSize, type PillView } from "./protocol";
 
 const SAVE_POSITION_DELAY_MS = 700;
 const HOUR_MS = 3600_000;
+
+const screenBounds = (m: Monitor): Rect => ({
+  x: m.position.x,
+  y: m.position.y,
+  width: m.size.width,
+  height: m.size.height,
+});
 
 const workArea = (m: Monitor): Rect => ({
   x: m.workArea.position.x,
@@ -28,7 +35,6 @@ export async function startPill(engine: Engine): Promise<void> {
     return;
   }
 
-  let hiddenUntil = 0;
   let visible = false;
   let lastViewKey = "";
   let lastView: PillView | null = null;
@@ -37,7 +43,9 @@ export async function startPill(engine: Engine): Promise<void> {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let lastSaved: Point | null = engine.snapshot?.settings.display.pillPosition ?? null;
 
-  const monitors = async () => (await availableMonitors()).map(workArea);
+  // Whole screens, taskbars included: the user may park the pill on a taskbar.
+  // (Only the default position avoids the taskbar.)
+  const monitors = async () => (await availableMonitors()).map(screenBounds);
 
   async function physicalSize(): Promise<{ width: number; height: number }> {
     const sf = await win!.scaleFactor();
@@ -60,7 +68,7 @@ export async function startPill(engine: Engine): Promise<void> {
     await win!.setSize(new LogicalSize(size.width, size.height));
     if (!placed) return;
     const pos = await win!.outerPosition();
-    const clamped = clampIntoWorkArea({ x: pos.x, y: pos.y }, await physicalSize(), await monitors());
+    const clamped = clampOntoScreen({ x: pos.x, y: pos.y }, await physicalSize(), await monitors());
     if (clamped.x !== pos.x || clamped.y !== pos.y) await win!.setPosition(new PhysicalPosition(clamped.x, clamped.y));
   }
 
@@ -80,7 +88,7 @@ export async function startPill(engine: Engine): Promise<void> {
       await emit(PILL_EVENTS.state, view);
     }
 
-    const shouldShow = snap.settings.display.pillEnabled && snap.now.getTime() >= hiddenUntil;
+    const shouldShow = snap.pillVisible;
     if (shouldShow && !visible) {
       if (!placed) await place();
       await win!.show();
@@ -92,6 +100,7 @@ export async function startPill(engine: Engine): Promise<void> {
   }
 
   async function onAction(action: PillAction) {
+    log("info", `pill action: ${action}`);
     const snap = engine.snapshot;
     if (!snap) return;
     switch (action) {
@@ -99,23 +108,22 @@ export async function startPill(engine: Engine): Promise<void> {
         await engine.markCurrentPrayed();
         return;
       case "hide-hour":
-        hiddenUntil = Date.now() + HOUR_MS;
-        break;
+        await engine.hidePillUntil(Date.now() + HOUR_MS);
+        return;
       case "hide-next-prayer": {
         const t = snap.now.getTime();
         const next = snap.schedules
           .flatMap((s) => PRAYERS.map((p) => s.windows[p].start.getTime()))
           .filter((start) => start > t)
           .sort((a, b) => a - b)[0];
-        hiddenUntil = next ?? t + HOUR_MS;
-        break;
+        await engine.hidePillUntil(next ?? t + HOUR_MS);
+        return;
       }
       case "turn-off":
-        // Turned back on from the tray menu ("Show pill") or settings.
-        await engine.updateSettings((s) => ({ ...s, display: { ...s.display, pillEnabled: false } }));
+        // Comes back with "Show pill" in the tray menu (or settings).
+        await engine.turnOffPill();
         return;
     }
-    await engine.refresh();
   }
 
   await listen<PillAction>(PILL_EVENTS.action, (e) => void onAction(e.payload).catch((err) => log("error", `Pill action failed: ${err}`)));
