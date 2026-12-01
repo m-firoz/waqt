@@ -23,13 +23,17 @@ tauri-plugin-sql = { version = "~2.6.0", features = ["sqlite"] }
 rodio = { version = "0.23", default-features = false, features = ["playback", "wav", "mp3", "vorbis", "flac", "mp4"] }
 
 # Same version Tauri itself uses (no extra download): keeping the pill above the taskbar, and
-# lock/unlock + sleep/wake detection (src/session.rs).
+# lock/unlock + sleep/wake detection (src/session.rs), and the Windows location service and
+# network-change signal (src/location.rs).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",
     "Win32_System_LibraryLoader",
     "Win32_System_RemoteDesktop",
+    "Foundation",
+    "Devices_Geolocation",
+    "Networking_Connectivity",
 ] }
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]

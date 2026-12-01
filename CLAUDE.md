@@ -148,6 +148,15 @@ Decisions made while building it:
   - Searchable **offline world city list** (GeoNames "cities" dataset, CC BY — include attribution in About). Include lat/lng and IANA time zone. Keep the bundled file reasonably small (e.g. cities15000 subset, trimmed fields).
   - **Custom coordinates** option (with time zone selector).
 
+Implementation notes (Milestone 9):
+- Rust `locate` command (`src-tauri/src/location.rs`): WinRT `Geolocator` from the `windows` crate (accepts a reading up to 10 min old, 30 s timeout). Fails cleanly when Windows location or "Let desktop apps access your location" is off. Windows network changes are sent as `waqt://network`.
+- City list: `assets/geo/cities.json`, built by `scripts/make-cities.mjs` from GeoNames cities15000 (+ country/region names; ~34,000 places, ~1.9 MB, loaded lazily). A few old names are searchable (Chittagong → Chattogram, Barisal, Bombay…). Attribution in `assets/geo/README.md`.
+- Core `geo.ts` (tested): `CityIndex` (nearest, search, find), `resolveDetectedLocation`. The **name and time zone** come from the nearest city, preferring a city of 1M+ people within 20 km (so Gulshan/Mirpur read "Dhaka"); the **coordinates** are the reading's own, rounded to ~1 km. A reading in the same city within 30 km keeps the saved location (no Wi-Fi jitter).
+- When: on startup, on wake/unlock, and 15 s after a network change (at most every 2 min). A new city switches silently and the pill shows "Location updated to Chattogram" for 15 s.
+- No location yet: the pill says "Finding your location…", no sounds; if auto-locate fails or is off, the panel opens with the picker and the pill says "Choose your location".
+- Choosing a place by hand (quick pick, search, custom) **turns auto-locate off** so the choice sticks; "Find now" turns it back on.
+- The picker (`src/location/LocationPicker.tsx`) lives in the main window for now and moves into Settings in Milestone 10.
+
 ---
 
 ## 7. Hijri date
@@ -178,7 +187,6 @@ Implementation notes (Milestone 6):
 - Icon is drawn on an OffscreenCanvas at 16 px × display scaling and passed as raw RGBA (`Image.new`). Colours are placeholders in `src/tray/drawIcon.ts` until themes (Milestone 11).
 - Autostart is only applied in release builds, so the debug exe is never registered with Windows.
 - Single-instance is registered first: a second launch brings the running Waqt forward.
-- Until Milestone 9 the location falls back to Dhaka when none is saved.
 - `frontend_log` command: the hidden window reports status/errors to the terminal (`[frontend:…]` lines).
 
 ### Pill (floating mini-widget)

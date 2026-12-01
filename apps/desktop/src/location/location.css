@@ -1,0 +1,85 @@
+/* Location picker. Tokens only (src/theme/tokens.css). */
+.loc {
+  font: var(--panel-font);
+  color: var(--color-panel-fg);
+}
+.loc h2 {
+  font-size: 1.1rem;
+  margin: 0 0 var(--space-2);
+}
+.loc h3 {
+  font-size: 0.9rem;
+  margin: var(--space-3) 0 var(--space-1);
+}
+.loc-muted {
+  color: var(--color-muted);
+}
+.loc-small {
+  font-size: 0.8rem;
+  margin: var(--space-1) 0;
+}
+.loc-prompt {
+  background: var(--color-notice-bg);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+}
+.loc-current {
+  margin: 0 0 var(--space-2);
+}
+.loc-auto {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.loc button,
+.loc input,
+.loc select {
+  font: inherit;
+  border-radius: var(--radius-control);
+  border: var(--control-border);
+  background: var(--color-control-bg);
+  color: inherit;
+  padding: var(--space-1) var(--space-2);
+}
+.loc button:not(:disabled) {
+  cursor: pointer;
+}
+.loc button:hover:not(:disabled) {
+  background: var(--color-control-bg-hover);
+}
+.loc-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+}
+.loc input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.loc-results {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.loc-results button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+}
+.loc-custom {
+  margin-top: var(--space-3);
+}
+.loc-custom form {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.loc-custom label {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: center;
+}

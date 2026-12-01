@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import type { Snapshot } from "./app/engine";
+import type { Engine, Snapshot } from "./app/engine";
 import { getEngine } from "./app/engine";
 import { syncAutostart } from "./app/autostart";
 import { installErrorReporting, log } from "./app/log";
+import { LocationPicker } from "./location/LocationPicker";
 import { startPill } from "./pill/pillController";
 import { startTray } from "./tray/trayController";
 import "./App.css";
@@ -14,6 +15,7 @@ installErrorReporting();
 // live state so the logic can be checked by eye.
 function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [engine, setEngine] = useState<Engine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [autostart, setAutostart] = useState<string>("");
 
@@ -21,6 +23,7 @@ function App() {
     let unsubscribe = () => {};
     getEngine()
       .then(async (engine) => {
+        setEngine(engine);
         unsubscribe = engine.subscribe(setSnap);
         if (!trayStarted) {
           trayStarted = true;
@@ -41,7 +44,7 @@ function App() {
   }, []);
 
   if (error) return <main className="container"><p role="alert">Error: {error}</p></main>;
-  if (!snap) return <main className="container"><p>Starting…</p></main>;
+  if (!snap || !engine) return <main className="container"><p>Starting…</p></main>;
 
   return (
     <main className="container">
@@ -49,6 +52,7 @@ function App() {
       <p data-testid="pill-label"><strong>{snap.pill.label}</strong> ({snap.pill.mode})</p>
       <p>{snap.hijri?.date.label ?? "Hijri date unavailable"} · {snap.location.name}</p>
       <p>Autostart: {autostart || "…"}</p>
+      <LocationPicker engine={engine} snap={snap} />
     </main>
   );
 }

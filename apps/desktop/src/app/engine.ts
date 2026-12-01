@@ -11,6 +11,7 @@ import {
   localDateOf,
   prayedSet,
   prayerKey,
+  resolveDetectedLocation,
   toSettingsDocument,
   type DaySchedule,
   type HijriNow,
@@ -21,14 +22,16 @@ import {
   type SessionStatus,
   type Settings,
   type Storage,
+  type LocationSource,
 } from "@waqt/core";
 import { loadAndRepairSettings, openStorage } from "../storage";
+import { getCities } from "./cities";
 import { log } from "./log";
 import { playSound, stopSound } from "./sounds";
 
 /**
- * Used until a location has been saved. Location detection and the picker arrive in
- * Milestone 9; until then Waqt calculates for Dhaka.
+ * Only used for background maths (e.g. the Hijri date) before any location is known; the pill
+ * and tray then ask the user to choose a location, and no reminders sound.
  */
 export const FALLBACK_LOCATION: PrayerLocation = {
   name: "Dhaka",
@@ -51,6 +54,10 @@ export interface Snapshot {
   pillVisible: boolean;
   /** When a temporary hide ends (epoch ms), if the pill is temporarily hidden. */
   pillHiddenUntil: number | null;
+  /** No location saved yet (first run): `location` is only a placeholder. */
+  locationMissing: boolean;
+  /** Ask the user to pick a location: none saved and auto-locate couldn't find one (or is off). */
+  locationPrompt: boolean;
 }
 
 type Listener = (s: Snapshot) => void;
@@ -59,6 +66,11 @@ type Listener = (s: Snapshot) => void;
 const FALLBACK_INTERVAL_MS = 30_000;
 /** A sound started longer ago than this has surely finished (adhans run a few minutes). */
 const SOUND_STOP_WINDOW_MS = 15 * 60_000;
+/** How long "Location updated to ..." replaces the pill text. */
+const NOTICE_MS = 15_000;
+/** After a network change, wait this long (things settle), and don't look more often than this. */
+const NETWORK_SETTLE_MS = 15_000;
+const MIN_LOCATE_INTERVAL_MS = 2 * 60_000;
 
 /**
  * The app's single source of live state. Recomputes on every tick (sent from Rust every few
@@ -77,17 +89,24 @@ export class Engine {
   private readonly reminders = new ReminderClock();
   /** The prayer whose sound was played last, and when (so ticking it can stop the sound). */
   private lastSound: { key: string; at: number } | null = null;
+  /** A short message shown in place of the pill text until `until` (epoch ms). */
+  private notice: { text: string; until: number } | null = null;
+  private locating: Promise<void> | null = null;
+  private lastLocateAt = 0;
+  private networkTimer: ReturnType<typeof setTimeout> | null = null;
+  private locationPrompt = false;
 
   private constructor(
     readonly storage: Storage,
     private settings: Settings,
-    private location: PrayerLocation,
+    /** null until a location is known (first run). */
+    private location: PrayerLocation | null,
   ) {}
 
   static async start(): Promise<Engine> {
     const storage = await openStorage();
     const { settings } = await loadAndRepairSettings(storage);
-    const location = (await storage.lastUsedLocation()) ?? FALLBACK_LOCATION;
+    const location = await storage.lastUsedLocation();
     const engine = new Engine(storage, settings, location);
     // Lock/sleep state from Rust (src-tauri/src/session.rs): now, and whenever it changes.
     await listen<SessionStatus>("waqt://session", (e) => engine.setSession(e.payload));
@@ -95,6 +114,9 @@ export class Engine {
     await engine.refresh();
     await listen("waqt://tick", () => void engine.refresh());
     setInterval(() => void engine.refresh(), FALLBACK_INTERVAL_MS);
+    // Look up the location now, and again after a network change (e.g. a new Wi-Fi).
+    void engine.autoLocate("startup");
+    await listen("waqt://network", () => engine.onNetworkChange());
     return engine;
   }
 
@@ -111,20 +133,28 @@ export class Engine {
   /** Recompute everything for the current moment and notify listeners. */
   async refresh(): Promise<Snapshot> {
     const now = new Date();
-    const today = localDateOf(now, this.location.tz);
+    const location = this.location ?? FALLBACK_LOCATION;
+    const today = localDateOf(now, location.tz);
     // Reload ticks when the day changes (cheap otherwise: actions update the set directly).
     if (this.prayedLoadedFor !== today) await this.reloadPrayed(today);
 
-    const schedules = getSchedulesAround(now, this.location, this.settings.calc);
+    const schedules = getSchedulesAround(now, location, this.settings.calc);
     const hijri = this.hijriOk ? hijriAt(now, schedules, this.settings.hijriOffsetDays) : null;
     const ramadan = hijri ? isRamadan(hijri.date, this.settings.ramadanMode) : this.settings.ramadanMode === "on";
-    const pill = getPillState({ now, schedules, settings: this.settings.reminders, prayed: this.prayed, ramadan });
+    let pill = getPillState({ now, schedules, settings: this.settings.reminders, prayed: this.prayed, ramadan });
+    if (!this.location) {
+      pill = { mode: "neutral", label: this.locationPrompt ? "Choose your location" : "Finding your location…", canTick: false };
+    } else if (this.notice && now.getTime() < this.notice.until) {
+      pill = { ...pill, label: this.notice.text };
+    } else {
+      this.notice = null;
+    }
 
     const hiddenNow = now.getTime() < this.pillHiddenUntil;
     if (!hiddenNow) this.pillHiddenUntil = 0;
     const snap: Snapshot = {
       now,
-      location: this.location,
+      location,
       settings: this.settings,
       schedules,
       pill,
@@ -133,11 +163,14 @@ export class Engine {
       prayed: this.prayed,
       pillVisible: this.settings.display.pillEnabled && !hiddenNow,
       pillHiddenUntil: hiddenNow ? this.pillHiddenUntil : null,
+      locationMissing: !this.location,
+      locationPrompt: !this.location && this.locationPrompt,
     };
     this.last = snap;
     for (const l of this.listeners) l(snap);
 
-    const due = this.reminders.check({ now, schedules, settings: this.settings.reminders, prayed: this.prayed });
+    // Without a real location the times would be wrong: stay silent.
+    const due = !this.location ? [] : this.reminders.check({ now, schedules, settings: this.settings.reminders, prayed: this.prayed });
     for (const event of due) void this.play(event);
     return snap;
   }
@@ -151,8 +184,82 @@ export class Engine {
   /** The PC was locked/unlocked or went to sleep/woke up. */
   private setSession(status: SessionStatus): void {
     log("info", `session: ${status.locked ? "locked" : "unlocked"}, ${status.asleep ? "asleep" : "awake"}`);
+    const woke = this.reminders.quiet && !status.asleep && !status.locked;
     this.reminders.setSession(status);
     void this.refresh();
+    if (woke) void this.autoLocate("wake");
+  }
+
+  private onNetworkChange(): void {
+    if (this.networkTimer) clearTimeout(this.networkTimer);
+    this.networkTimer = setTimeout(() => {
+      this.networkTimer = null;
+      if (Date.now() - this.lastLocateAt >= MIN_LOCATE_INTERVAL_MS) void this.autoLocate("network change");
+    }, NETWORK_SETTLE_MS);
+  }
+
+  /**
+   * Ask Windows where the PC is and switch to the nearest city if it changed. If location is
+   * off or fails, keep the saved location silently; with none saved, ask the user to pick one.
+   */
+  autoLocate(reason: string): Promise<void> {
+    this.locating ??= this.runAutoLocate(reason).finally(() => (this.locating = null));
+    return this.locating;
+  }
+
+  private async runAutoLocate(reason: string): Promise<void> {
+    if (!this.settings.location.autoLocate) {
+      if (!this.location) this.askForLocation("auto-locate is off");
+      return;
+    }
+    this.lastLocateAt = Date.now();
+    try {
+      const pos = await invoke<{ lat: number; lng: number; accuracy: number }>("locate");
+      const outcome = resolveDetectedLocation(pos, await getCities(), this.location);
+      const what = outcome ? outcome.kind + (outcome.kind !== "same" ? ` ${outcome.location.name}` : "") : "no city";
+      log("info", `location (${reason}): ${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)} ±${Math.round(pos.accuracy)} m → ${what}`);
+      if (!outcome || outcome.kind === "same") return;
+      if (!this.settings.location.autoLocate) return; // turned off while we were looking
+      await this.applyLocation(outcome.location, "auto");
+      if (outcome.kind === "changed") this.notice = { text: `Location updated to ${outcome.location.name}`, until: Date.now() + NOTICE_MS };
+      await this.refresh();
+    } catch (e) {
+      log("info", `location (${reason}) unavailable: ${String(e)}${this.location ? `; keeping ${this.location.name}` : ""}`);
+      if (!this.location) this.askForLocation("location unavailable");
+    }
+  }
+
+  private askForLocation(why: string) {
+    if (this.locationPrompt) return;
+    log("info", `no location saved and ${why}: asking the user`);
+    this.locationPrompt = true;
+    void invoke("show_panel");
+    void this.refresh();
+  }
+
+  private async applyLocation(location: PrayerLocation, source: LocationSource) {
+    const { name, lat, lng, tz } = location;
+    await this.storage.useLocation({ name, lat, lng, tz, source });
+    this.location = { name, lat, lng, tz };
+    this.locationPrompt = false;
+    this.prayedLoadedFor = ""; // the local date may differ in the new time zone
+  }
+
+  /** The user picked a place. This turns auto-locate off, so the pick sticks. */
+  async chooseLocation(location: PrayerLocation, source: Exclude<LocationSource, "auto">): Promise<void> {
+    await this.applyLocation(location, source);
+    this.notice = null;
+    if (this.settings.location.autoLocate) {
+      await this.updateSettings((s) => ({ ...s, location: { ...s.location, autoLocate: false } }));
+    } else {
+      await this.refresh();
+    }
+  }
+
+  /** Turn auto-locate on (and look now) or off. */
+  async setAutoLocate(on: boolean): Promise<void> {
+    await this.updateSettings((s) => ({ ...s, location: { ...s.location, autoLocate: on } }));
+    if (on) await this.autoLocate("turned on");
   }
 
   private async reloadPrayed(today: string) {

@@ -1,4 +1,5 @@
 mod audio;
+mod location;
 mod session;
 
 use std::{sync::Arc, thread, time::Duration};
@@ -133,6 +134,14 @@ async fn play_sound(state: State<'_, AppState>, kind: String, path: Option<Strin
     state.audio.play(clip).map(|_| true)
 }
 
+/// Ask the Windows location service where the PC is (can take a few seconds).
+#[tauri::command]
+async fn locate() -> Result<location::Position, String> {
+    tauri::async_runtime::spawn_blocking(location::locate)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn stop_sound(state: State<'_, AppState>) {
     state.audio.stop();
@@ -171,7 +180,8 @@ pub fn run() {
             show_pill_menu,
             play_sound,
             stop_sound,
-            session_state
+            session_state,
+            locate
         ])
         .on_menu_event(on_app_menu_event)
         .setup(|app| {
@@ -221,6 +231,12 @@ pub fn run() {
                 }
                 eprintln!("[session] {change:?}");
                 let _ = handle.emit("waqt://session", session.snapshot());
+            });
+
+            // Network changes (new Wi-Fi etc.) are a hint to look up the location again.
+            let handle = app.handle().clone();
+            location::watch_network(move || {
+                let _ = handle.emit("waqt://network", ());
             });
 
             // Development aid: WAQT_SOUND_TEST=1 plays the three built-in sounds at startup.

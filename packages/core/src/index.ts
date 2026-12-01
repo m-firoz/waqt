@@ -16,6 +16,7 @@ export * from "./settings";
 export * from "./hijri";
 export * from "./storage";
 export * from "./tray";
+export * from "./geo";
 export { STRINGS, formatClock, formatCountdown, formatMinutes } from "./strings";
 export {
   addDays,

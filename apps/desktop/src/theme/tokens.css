@@ -22,4 +22,18 @@
   --color-tahajjud-fg: #ffffff;
   --color-tick-bg: rgba(255, 255, 255, 0.18);
   --color-tick-bg-hover: rgba(255, 255, 255, 0.35);
+
+  /* Panel (main window) */
+  --panel-font: 400 14px/1.4 var(--font-ui);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --radius-control: 6px;
+  --control-border: 1px solid rgba(127, 127, 127, 0.4);
+  --color-panel-bg: Canvas;
+  --color-panel-fg: CanvasText;
+  --color-muted: GrayText;
+  --color-control-bg: rgba(127, 127, 127, 0.08);
+  --color-control-bg-hover: rgba(127, 127, 127, 0.2);
+  --color-notice-bg: rgba(224, 155, 0, 0.2);
 }
