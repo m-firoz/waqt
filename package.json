@@ -1,0 +1,15 @@
+{
+  "name": "waqt",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Windows system-tray prayer timer",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "dev": "pnpm --filter @waqt/desktop tauri dev",
+    "build": "pnpm --filter @waqt/desktop tauri build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

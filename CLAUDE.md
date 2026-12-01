@@ -1,0 +1,268 @@
+# Waqt — Project Spec
+
+Waqt is a Windows desktop prayer timer that lives in the system tray. Its single goal: help the user **pray on time** while working at their PC. It does this through a tray countdown, a small always-on-top "pill" window, gentle sounds, and a per-prayer "I've prayed" check-off.
+
+This file is the source of truth for every session. Read it fully before making changes. If something here is ambiguous or conflicts with what you find in library docs, stop and ask rather than guess.
+
+---
+
+## 1. Ground rules for working on this repo
+
+- **Verify, don't assume.** Before using any library/plugin API (Tauri, adhan-js, SQLite plugin, etc.), check its current official docs or source. APIs change; do not code from memory.
+- **FOSS first.** Prefer free and open-source dependencies (or at minimum free tiers with clear terms). Flag any dependency that isn't, before adding it. (Approved non-FOSS: Microsoft WebView2 runtime. Approved open data: GeoNames, CC BY.)
+- **Target OS: Windows 10** (the user will not upgrade to Windows 11). Everything must work on Windows 10. Do not rely on Windows 11-only features (e.g. the Widgets Board). It should also run on Windows 11 (same APIs), but is only tested on Windows 10.
+- **Offline-first.** Prayer times are calculated locally. v1 needs no network at all (location comes from the Windows location service plus a bundled city list — see Section 6).
+- **Keep the core pure.** All prayer/reminder logic lives in `packages/core` with no Tauri, DOM, storage or OS imports, so it can be reused by a future phone PWA.
+- **Test the core.** Every core function gets unit tests (Vitest). Prayer-window and reminder-state logic must be tested across edge cases (midnight crossover, DST/time zone changes, Fridays, Ramadan, locked PC, sleep/wake, very short windows).
+- Work milestone by milestone (Section 12). At the end of each milestone, summarise what was done and what's next.
+
+---
+
+## 2. Stack
+
+| Concern | Choice |
+|---|---|
+| Desktop shell | **Tauri v2** (Rust backend, WebView2 frontend) |
+| UI | **React + TypeScript + Vite** |
+| Monorepo | **pnpm workspaces** |
+| Prayer calculation | **adhan-js** (`adhan` on npm, MIT) |
+| Local DB | **SQLite** via Tauri's official SQL plugin |
+| Time zones | **Luxon** (MIT) — confirmed |
+| Tests | **Vitest** |
+| Installer | Tauri's Windows bundler (NSIS) |
+
+Tauri plugins likely needed (verify each in docs): tray icon (core feature), autostart, single-instance, SQL, window-state (remember pill position), notification (optional Windows toast). Location uses the Windows location API from Rust (verify the exact API/crate at Milestone 9).
+
+---
+
+## 3. Repo layout
+
+```
+waqt/
+  CLAUDE.md
+  packages/
+    core/            # pure TS: prayer windows, reminder state machine, settings schema, Hijri
+  apps/
+    desktop/         # Tauri app: tray, pill, panel, settings, sounds, OS integration
+    mobile/          # EMPTY placeholder for the future PWA (v2). Do not build yet.
+  assets/
+    sounds/          # start/end tones, chime; adhan files supplied by the user
+    themes/          # theme packages (see Section 9)
+    geo/             # bundled offline city data
+```
+
+---
+
+## 4. Prayer times & windows
+
+### Calculation defaults
+- Method: **Karachi** (University of Islamic Sciences, Karachi)
+- Asr: **Hanafi** madhab
+- **Per-prayer ± minute adjustments** (so the user can match the Islamic Foundation Bangladesh timetable exactly)
+- All method/madhab options adhan-js supports should be selectable in settings.
+
+### The night and its thirds
+- **The night runs from sunset (Maghrib start) to sunrise (Fajr end).** It is divided into three equal thirds.
+- Example: sunset 17:15, sunrise 06:15 → night 13h00, each third 4h20 → 1st third ends 21:35, 2nd third ends 01:55, 3rd third ends 06:15 (= sunrise).
+- Compute this ourselves in core. (adhan-js `SunnahTimes` uses sunset→next Fajr, which is a different definition — don't use it for this.)
+
+### Prayer windows (each prayer has a start and an end, not just a start)
+
+| Prayer | Window starts | Window ends |
+|---|---|---|
+| Fajr | Fajr time | Sunrise |
+| Dhuhr | Dhuhr time | Asr start |
+| Asr | Asr time | **Start of the sunset forbidden band** (e.g. Maghrib 17:00, band 16:45–17:00 → Asr ends 16:45) |
+| Maghrib | Maghrib time | Isha start |
+| Isha | Isha time | Next Fajr time (with warnings at the end of the 1st and 2nd thirds of the night — see Section 5) |
+
+### Forbidden (makruh/prohibited) prayer times — shown as bands, adjustable minutes
+- Around sunrise: from sunrise for **15 min** (default)
+- Zawal: **10 min** before Dhuhr (default)
+- Before sunset: **15 min** before Maghrib (default)
+
+These are displayed on the schedule and in the pill ("Don't pray now — sunrise"). They do not trigger sounds.
+
+### Gaps between prayers
+- When no prayer window is open (e.g. sunrise band end → Dhuhr), there is no current prayer: the pill counts down to the next one, and `state.json` has `current: null`.
+
+### Tahajjud (display only)
+- The **last third of the night** is highlighted as the best time for Tahajjud (until Fajr starts).
+- **No alerts, no check-off, not logged.**
+
+### Location & time zones
+- Every location stores lat, lng, display name and **IANA time zone**.
+- Prayer times are calculated for, and displayed in, **the location's time zone** — not blindly the PC clock (the user travels internationally).
+
+---
+
+## 5. Reminder rules (the core behaviour)
+
+Per prayer (Fajr, Dhuhr, Asr, Maghrib, Isha):
+
+1. **Window opens** → play the **start tone** once. Pill switches to its "open" accent state.
+   - Start tone setting: `adhan` | `notification` (short sound) | `silent`. Default: `notification`.
+2. **20 minutes before the window ends** (adjustable) → play the **end tone** once (must sound clearly different from the start tone). Pill switches to amber "closing" state, e.g. `Asr ends in 20m`.
+   - For Asr, "ends" = start of the sunset forbidden band (Section 4). Example: Maghrib 17:00 → amber 16:25–16:45, then `Don't pray now — sunset` 16:45–17:00.
+   - **Isha** gets the end tone 20 min before the end of the **1st third** and again 20 min before the end of the **2nd third** of the night. There is no separate "end of 3rd third" warning — that moment is covered by Fajr's own end tone.
+3. **Very short window** (shorter than the end-tone lead time): play only the start tone and go straight to the amber state. No end tone.
+4. **Sounds allowed:** start tone, end tone, and a **chime** (third distinct sound) for mosque-mode pre-reminders and the Jumu'ah early reminder. Nothing else: no repeating chimes, no snoozes, no full-screen takeover. Reminders stay politely in the corner.
+5. **User ticks "prayed"** at any point → cancel any remaining sound for that prayer; log `prayed`.
+   - **No time limit on ticking:** any prayer from any past day (yesterday, last week…) can be ticked or unticked from the panel/log view. Only prayers whose window hasn't opened yet can't be ticked.
+6. **Window ends without a tick** → **log nothing.** The prayer simply stays blank (not ticked). The user can tick it later; Waqt never writes "missed". Pill moves on to the next prayer.
+7. **PC is locked, asleep or hibernating** → no sounds at all. On unlock/wake, show the correct current state silently: never replay past sounds; if the end-tone moment was crossed meanwhile, just show the amber state.
+8. Detect lock/unlock via Windows session notifications (WTS) and sleep/wake via power notifications in the Rust side; emit events to the frontend.
+
+**Mosque mode** (off by default): adds a **pre-reminder N minutes before the window opens** (for wudu/travel; default 10, plays the chime) and optional **jamaat offsets** per prayer.
+
+**Jumu'ah mode** (Fridays): Dhuhr is labelled Jumu'ah; optional earlier reminder (default 30 min before, configurable, can be disabled; plays the chime).
+
+**Ramadan mode**: suhoor-ends (Fajr) and iftar (Maghrib) countdowns in pill + panel. Turns on automatically when Hijri month = 9, with a **manual on/off override** so a wrong Hijri date never breaks it.
+
+All reminder logic must be implemented as **pure functions in core**:
+`getReminderActions(now, prayerWindows, settings, log, isLocked) → actions[]`
+The desktop shell only executes the actions (play sound, update pill, write log).
+
+---
+
+## 6. Location
+
+- **Auto-locate (default on): Windows location service** (built into Windows 10; uses Wi-Fi positioning; free; no third-party service). It returns coordinates only → match to the **nearest city in the bundled offline city list** for display name and IANA time zone.
+  - Requires the user to allow desktop apps to use location in Windows settings. If it's off or fails, fall back as below.
+  - Run on startup and on wake/network change.
+  - If the detected city differs from the saved one → switch and show a small notice ("Location updated to Chattogram").
+- **Location unavailable:** use the **last saved location** silently (whether it came from auto-locate or manual).
+- **First run with no location and no saved location:** prompt the user to pick manually.
+- No IP-lookup service in v1.
+- **Manual picker:**
+  - Quick picks at the top: Bangladesh's 8 divisions — **Dhaka, Chittagong, Rajshahi, Khulna, Sylhet, Rangpur, Barishal, Mymensingh**.
+  - Searchable **offline world city list** (GeoNames "cities" dataset, CC BY — include attribution in About). Include lat/lng and IANA time zone. Keep the bundled file reasonably small (e.g. cities15000 subset, trimmed fields).
+  - **Custom coordinates** option (with time zone selector).
+
+---
+
+## 7. Hijri date
+
+- Calculate with JavaScript's built-in `Intl.DateTimeFormat` using the `islamic-umalqura` calendar (verify WebView2 support).
+- **Day offset setting: −2 to +2, default 0**, also adjustable quickly from the tray menu (Bangladesh starts months by local moon sighting, so the user nudges it when needed).
+- On the 29th of a Hijri month, the tooltip/panel shows a small hint: "Moon sighting tonight — check the date tomorrow".
+- Shown in tray tooltip and panel header.
+
+---
+
+## 8. UI surfaces (desktop v1)
+
+### Tray icon
+- Windows tray icons are small (16×16 at 100% scaling; 20–32 px at higher scaling) — no room for text. Render a **dynamic icon**, style chosen in settings:
+  - **Digits:** remaining minutes; above 99 minutes show hours (e.g. `2h`).
+  - **Ring:** progress ring toward the next event.
+  - Regenerate as time passes.
+- **Tooltip:** next prayer + countdown, Hijri date, location.
+- **Left-click:** open the schedule panel.
+- **Right-click menu:** mark current prayer prayed, show/hide pill, Hijri offset ±, settings, quit.
+- Launch on Windows startup (default on).
+
+### Pill (floating mini-widget)
+- Small, borderless, rounded, **always-on-top** window. Draggable anywhere, on any monitor; **remembers position**.
+- Content examples: `Asr · 0:42`, `Asr ends in 18m`, `Don't pray now — sunrise`, `Tahajjud · best time`, `Iftar · 1:12`.
+- States: neutral (counting down), open (accent), closing (amber), forbidden band, Tahajjud.
+- Click → open panel. Quick "✓ prayed" action available on hover/click.
+- Right-click → hide for a while / turn off.
+
+### Schedule panel
+- Today's prayers with start/end, forbidden bands, night thirds / Tahajjud, current/next highlighted, check-off per prayer (undo allowed), Hijri date, location.
+
+### Log view
+- Simple week view (can page back to earlier weeks): per prayer ticked / blank, each cell tickable. Private, no streak gamification, no "missed" wording in v1.
+
+### Settings
+Everything configurable: calculation method, madhab, per-prayer adjustments, forbidden band minutes, start tone (adhan/notification/silent), adhan file choice (user-supplied files), end-tone timing, mosque mode, Jumu'ah mode, Ramadan override, Hijri offset, location (auto/manual), **tray icon style (digits/ring)**, **time format (default 24h; 12h option)**, **theme mode (default: follow Windows; light/dark options)**, **visual theme** (see Section 9), autostart, pill on/off.
+
+Language: **English only** for v1 (but keep strings centralised so Bangla can be added later).
+
+---
+
+## 9. Themes ("wrappers")
+
+Visual design is a later pass, but the **architecture must support multiple themes from day one**.
+
+- A theme is a self-contained package in `assets/themes/<name>/` with a `theme.json` manifest:
+  - colour tokens for light and dark (CSS variables)
+  - fonts (e.g. a pixel font for 8-bit)
+  - corner radius / border style tokens
+  - tray icon renderer style (e.g. smooth ring vs pixelated digits)
+  - optional decorative assets (patterns, frames)
+  - optional per-theme start/end tones and chime
+- All components use tokens only — **no hard-coded colours, fonts or radii in components**.
+- Planned themes:
+  1. **Calm** (default): calm Islamic accents — subtle geometric patterns, deep greens / night blues, crescent motif.
+  2. **8-bit**: pixel-art style, pixel font, chunky borders, chiptune-style tones.
+- For v1, implement the theme system with **placeholder versions** of both themes. Final visuals come in a dedicated design pass.
+
+---
+
+## 10. Data & storage (sync-ready, local-only in v1)
+
+Storage is behind a `Storage` interface so a sync-backed adapter can be added in v2 without touching core or UI.
+
+### Schema rules
+- IDs are **UUIDs**.
+- Every row has `created_at` and `updated_at` in **UTC**.
+- Every row has a `device_id` (generated once per install).
+- The log is **append-only events**, not mutable status.
+
+### Tables (initial)
+- `prayer_events`: `id, device_id, prayer (fajr|dhuhr|asr|maghrib|isha), prayer_date (local date of the prayer, YYYY-MM-DD), type (prayed|unmarked), occurred_at (UTC), created_at, updated_at`
+  - `unmarked` lets the user undo a tick; current status = latest event per prayer/date. No event = blank.
+- `settings`: single row holding a **versioned JSON document** (`schema_version` + data), with `updated_at`. Settings schema and defaults are defined in `packages/core`, with a migration function per version.
+- `locations`: saved/last-used locations (`name, lat, lng, tz, source (auto|manual|custom), last_used_at`).
+
+---
+
+## 11. Integration surface: `state.json`
+
+Waqt writes its live state to **`%APPDATA%\Waqt\state.json`** whenever state changes (and at least once a minute). This is the hook for future add-ons (e.g. a Claude Code mod in v1.1). Keep it small and stable:
+
+```json
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T10:15:00Z",
+  "location": { "name": "Dhaka", "tz": "Asia/Dhaka" },
+  "hijri": "10 Jumada al-Akhirah 1448",
+  "current": { "prayer": "asr", "status": "open", "endsAt": "2026-12-01T11:30:00Z", "prayed": false },
+  "next": { "prayer": "maghrib", "startsAt": "2026-12-01T11:30:00Z" },
+  "forbidden": null,
+  "tahajjud": false,
+  "label": "Asr ends in 42m"
+}
+```
+`status`: `open | closing`. `current` is `null` between prayers. Write atomically (temp file + rename).
+
+---
+
+## 12. Build order (milestones)
+
+1. **Scaffold** — pnpm monorepo, `packages/core` with Vitest, Tauri v2 + React app in `apps/desktop`, empty `apps/mobile`. App runs and shows a tray icon.
+2. **Core: prayer windows** — adhan-js integration, windows (Asr → forbidden band, Isha → Fajr), night thirds, forbidden bands, Tahajjud, adjustments, time zones. Thorough tests.
+3. **Core: reminder state machine** — `getReminderActions`, Isha third warnings, short windows, Jumu'ah, Ramadan, mosque mode. Thorough tests.
+4. **Core: settings schema + Hijri** — defaults, validation, migrations, Hijri with offset.
+5. **Storage** — SQLite via Tauri SQL plugin behind the `Storage` interface; schema in Section 10.
+6. **Tray** — dynamic icon (digits/ring), tooltip, menus, autostart, single instance.
+7. **Pill** — always-on-top draggable window, states, position memory, quick tick.
+8. **Sounds + lock/sleep detection** — start/end tones, chime, adhan option, WTS lock/unlock and sleep/wake in Rust.
+9. **Location** — Windows location service + nearest-city lookup, offline fallback, manual picker (8 divisions + world cities + custom).
+10. **Panel, log view, settings UI.**
+11. **Theme system** — tokens, manifests, placeholder Calm + 8-bit themes, light/dark/follow-Windows.
+12. **state.json writer.**
+13. **Packaging** — NSIS installer, about page with attributions (GeoNames, adhan-js).
+
+---
+
+## 13. Out of scope for v1 (planned later)
+
+- **v1.1:** Claude Code mod in the Claude desktop app's Code tab, reading `state.json`: status line, toast/pop-up notice, and an animated mascot pop-up.
+  - Mascot art: **Claude Mascot Pack** from getillustrations.com (free; "commercial and personal use license"; page metadata says "with credit" → credit getillustrations.com in the mod's README/About). Use the supplied SVGs as-is; animate only the whole picture (bob, fade, glow) — never redraw the character.
+  - Shortlist: `in-glowing-aura` (prayer opens), `artboard-4cla` (alt. announcement), `thinking-pixel-bubble` (closing warning), `with-success-checkmark` (prayed), `sleeping-soundly` (night/Tahajjud), `baking-steaming-pie` (iftar), `examining-green-globe` / `refresh-sync-pixel` (location updated), `idea-lightbulb-pixel` (idle), `holding-ancient-scroll` (Hijri/date). Avoid angry/crying/error art — no guilt-tripping.
+- **v2:** Phone PWA reusing `packages/core`, plus a sync adapter for `Storage` (backend chosen then).
+- **v3:** Server-sent Web Push for iPhone alerts; skip alerts on one device when the prayer is ticked on the other.
+- Windows 11 Widgets Board, Rainmeter skin, Bangla localisation.

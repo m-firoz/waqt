@@ -1,0 +1,9 @@
+/* Placeholder styles for Milestone 1. Real tokens/themes come in Milestone 11. */
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+.container {
+  padding: 1.5rem;
+}
