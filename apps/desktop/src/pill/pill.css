@@ -1,0 +1,66 @@
+/* Pill styles use tokens only (see src/theme/tokens.css). */
+
+html.pill-window,
+html.pill-window body,
+html.pill-window #root {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--pill-height);
+  box-sizing: border-box;
+  padding: 0 6px 0 14px;
+  border-radius: var(--radius-pill);
+  font: var(--pill-font);
+  white-space: nowrap;
+  cursor: default;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  border: var(--pill-border);
+}
+
+/* Keep the right padding symmetric when there's no ✓ button. */
+.pill:not(:has(.pill__tick)) {
+  padding-right: 14px;
+}
+
+.pill--neutral { --pill-bg: var(--color-neutral-bg); --pill-fg: var(--color-neutral-fg); }
+.pill--open { --pill-bg: var(--color-open-bg); --pill-fg: var(--color-open-fg); }
+.pill--closing { --pill-bg: var(--color-closing-bg); --pill-fg: var(--color-closing-fg); }
+.pill--forbidden { --pill-bg: var(--color-forbidden-bg); --pill-fg: var(--color-forbidden-fg); }
+.pill--tahajjud { --pill-bg: var(--color-tahajjud-bg); --pill-fg: var(--color-tahajjud-fg); }
+
+.pill__tick {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: none;
+  padding: 0;
+  font: var(--pill-font);
+  line-height: 24px;
+  color: inherit;
+  background: var(--color-tick-bg);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.pill:hover .pill__tick {
+  opacity: 1;
+}
+
+.pill__tick:hover {
+  background: var(--color-tick-bg-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill__tick { transition: none; }
+}

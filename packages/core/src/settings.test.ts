@@ -23,7 +23,14 @@ describe("defaults", () => {
     expect(s.hijriOffsetDays).toBe(0);
     expect(s.ramadanMode).toBe("auto");
     expect(s.location.autoLocate).toBe(true);
-    expect(s.display).toEqual({ timeFormat: "24h", themeMode: "system", theme: "calm", trayIconStyle: "digits", pillEnabled: true });
+    expect(s.display).toEqual({
+      timeFormat: "24h",
+      themeMode: "system",
+      theme: "calm",
+      trayIconStyle: "digits",
+      pillEnabled: true,
+      pillPosition: null,
+    });
     expect(s.system.autostart).toBe(true);
   });
 
@@ -99,6 +106,25 @@ describe("normalizeSettings", () => {
       const { settings } = normalizeSettings(junk);
       expect(settings).toEqual(DEFAULT_SETTINGS);
     }
+  });
+
+  it("keeps a valid pill position, including negative values (monitors left of the main one)", () => {
+    expect(normalizeSettings({ display: { pillPosition: { x: -1500, y: 300 } } }).settings.display.pillPosition).toEqual({ x: -1500, y: 300 });
+  });
+
+  it("resets a damaged pill position to the default corner", () => {
+    for (const bad of [{ x: 1.5, y: 2 }, { x: "10", y: 2 }, { x: 10 }, [10, 20], { x: 1e9, y: 0 }]) {
+      const r = normalizeSettings({ display: { pillPosition: bad } });
+      expect(r.settings.display.pillPosition).toBeNull();
+      expect(r.issues).toHaveLength(1);
+    }
+  });
+
+  it("reads settings saved before pillPosition existed", () => {
+    const { settings, issues } = normalizeSettings({ display: { pillEnabled: false } });
+    expect(settings.display.pillPosition).toBeNull();
+    expect(settings.display.pillEnabled).toBe(false);
+    expect(issues).toEqual([]);
   });
 
   it("accepts null or a path for the adhan file", () => {

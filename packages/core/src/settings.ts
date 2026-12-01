@@ -37,6 +37,8 @@ export interface Settings {
     theme: string;
     trayIconStyle: TrayIconStyle;
     pillEnabled: boolean;
+    /** Where the pill was last left, in physical screen pixels; null = default corner. */
+    pillPosition: { x: number; y: number } | null;
   };
   system: { autostart: boolean };
 }
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
     theme: "calm",
     trayIconStyle: "digits",
     pillEnabled: true,
+    pillPosition: null,
   },
   system: { autostart: true },
 };
@@ -124,6 +127,14 @@ class Reader {
     if (typeof v === "string" && pattern.test(v)) return v;
     this.issues.push(`${path}: invalid value; using ${def}`);
     return def;
+  }
+
+  point(v: unknown, path: string): { x: number; y: number } | null {
+    if (v === undefined || v === null) return null;
+    const ok = (n: unknown) => typeof n === "number" && Number.isInteger(n) && Math.abs(n) <= 100_000;
+    if (isObj(v) && ok(v.x) && ok(v.y)) return { x: v.x as number, y: v.y as number };
+    this.issues.push(`${path}: expected {x, y} in whole pixels; using the default position`);
+    return null;
   }
 
   nullableStr(v: unknown, path: string): string | null {
@@ -208,6 +219,7 @@ export function normalizeSettings(input: unknown): { settings: Settings; issues:
       theme: r.str(dispIn.theme, d.display.theme, /^[a-z0-9][a-z0-9-]{0,39}$/, "display.theme"),
       trayIconStyle: r.oneOf(dispIn.trayIconStyle, ["digits", "ring"] as const, d.display.trayIconStyle, "display.trayIconStyle"),
       pillEnabled: r.bool(dispIn.pillEnabled, d.display.pillEnabled, "display.pillEnabled"),
+      pillPosition: r.point(dispIn.pillPosition, "display.pillPosition"),
     },
     system: { autostart: r.bool(sysIn.autostart, d.system.autostart, "system.autostart") },
   };

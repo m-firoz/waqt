@@ -17,6 +17,24 @@
         "width": 420,
         "height": 560,
         "visible": false
+      },
+      {
+        "label": "pill",
+        "title": "Waqt pill",
+        "url": "index.html",
+        "width": 180,
+        "height": 34,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "focus": false,
+        "focusable": false
       }
     ],
     "security": {

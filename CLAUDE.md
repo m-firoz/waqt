@@ -188,6 +188,14 @@ Implementation notes (Milestone 6):
 - Click → open panel. Quick "✓ prayed" action available on hover/click.
 - Right-click → hide for a while / turn off.
 
+Implementation notes (Milestone 7):
+- A second Tauri window (label `pill`): borderless, transparent, always on top, not in the taskbar, and **not focusable**, so it never takes keyboard focus from what the user is typing.
+- The main window owns all logic (`src/pill/pillController.ts`) and sends the pill its text/mode over events; the pill (`src/pill/Pill.tsx`) only draws and reports clicks, drags, its content size and menu choices (`src/pill/protocol.ts`).
+- Click opens the panel; press-and-move drags. The ✓ button appears when the open prayer can be ticked and brightens on hover.
+- Right-click: Hide for 1 hour · Hide until the next prayer · Turn off the pill (back on from the tray's "Show pill") · Open Waqt. Temporary hiding is not saved; a restart shows the pill again.
+- Position is saved as `display.pillPosition` (physical pixels). On startup it's restored if still on a connected screen, otherwise the pill goes to the bottom-right of the main screen above the taskbar. If the pill grows wider at a screen edge it's pulled back on screen (`src/pill/placement.ts`, tested).
+- Colours/fonts/radii come from CSS variables in `src/theme/tokens.css` (placeholder until Milestone 11).
+
 ### Schedule panel
 - Today's prayers with start/end, forbidden bands, night thirds / Tahajjud, current/next highlighted, check-off per prayer (undo allowed), Hijri date, location.
 

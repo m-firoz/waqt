@@ -3,6 +3,7 @@ import type { Snapshot } from "./app/engine";
 import { getEngine } from "./app/engine";
 import { syncAutostart } from "./app/autostart";
 import { installErrorReporting, log } from "./app/log";
+import { startPill } from "./pill/pillController";
 import { startTray } from "./tray/trayController";
 import "./App.css";
 
@@ -24,6 +25,7 @@ function App() {
         if (!trayStarted) {
           trayStarted = true;
           await startTray(engine);
+          await startPill(engine);
           const auto = await syncAutostart(engine.snapshot!.settings.system.autostart);
           setAutostart(auto);
           const s = engine.snapshot!;

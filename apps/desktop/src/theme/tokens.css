@@ -1,0 +1,25 @@
+/*
+ * Placeholder design tokens. Components use these variables only — no hard-coded colours,
+ * fonts or radii. Milestone 11 replaces this file with tokens loaded from the selected
+ * theme's manifest (assets/themes/<name>/theme.json), for light and dark.
+ */
+:root {
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --pill-font: 600 13px/1 var(--font-ui);
+  --pill-height: 34px;
+  --radius-pill: 999px;
+  --pill-border: 1px solid rgba(255, 255, 255, 0.18);
+
+  --color-neutral-bg: #37474f;
+  --color-neutral-fg: #ffffff;
+  --color-open-bg: #1b7f4c;
+  --color-open-fg: #ffffff;
+  --color-closing-bg: #e09b00;
+  --color-closing-fg: #1a1a1a;
+  --color-forbidden-bg: #b3261e;
+  --color-forbidden-fg: #ffffff;
+  --color-tahajjud-bg: #3f3d99;
+  --color-tahajjud-fg: #ffffff;
+  --color-tick-bg: rgba(255, 255, 255, 0.18);
+  --color-tick-bg-hover: rgba(255, 255, 255, 0.35);
+}
