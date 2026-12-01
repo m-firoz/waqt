@@ -9,6 +9,7 @@ export * from "./prayers";
 export * from "./calcSettings";
 export * from "./schedule";
 export * from "./reminders";
+export * from "./reminderClock";
 export * from "./pill";
 export * from "./log";
 export * from "./settings";

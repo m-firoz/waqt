@@ -1,5 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
+  ReminderClock,
   addDays,
   getPillState,
   getSchedulesAround,
@@ -8,16 +10,21 @@ import {
   isRamadan,
   localDateOf,
   prayedSet,
+  prayerKey,
   toSettingsDocument,
   type DaySchedule,
   type HijriNow,
   type PillState,
   type Prayer,
   type PrayerLocation,
+  type ReminderEvent,
+  type SessionStatus,
   type Settings,
   type Storage,
 } from "@waqt/core";
 import { loadAndRepairSettings, openStorage } from "../storage";
+import { log } from "./log";
+import { playSound, stopSound } from "./sounds";
 
 /**
  * Used until a location has been saved. Location detection and the picker arrive in
@@ -50,6 +57,8 @@ type Listener = (s: Snapshot) => void;
 
 /** How often to recompute if the Rust tick ever stops arriving. */
 const FALLBACK_INTERVAL_MS = 30_000;
+/** A sound started longer ago than this has surely finished (adhans run a few minutes). */
+const SOUND_STOP_WINDOW_MS = 15 * 60_000;
 
 /**
  * The app's single source of live state. Recomputes on every tick (sent from Rust every few
@@ -64,6 +73,10 @@ export class Engine {
   private readonly hijriOk = isHijriSupported();
   /** Temporary "hide the pill" (not saved: a restart shows it again). Epoch ms; 0 = not hidden. */
   private pillHiddenUntil = 0;
+  /** Decides which reminder sounds are due; knows whether the PC is locked/asleep. */
+  private readonly reminders = new ReminderClock();
+  /** The prayer whose sound was played last, and when (so ticking it can stop the sound). */
+  private lastSound: { key: string; at: number } | null = null;
 
   private constructor(
     readonly storage: Storage,
@@ -76,6 +89,9 @@ export class Engine {
     const { settings } = await loadAndRepairSettings(storage);
     const location = (await storage.lastUsedLocation()) ?? FALLBACK_LOCATION;
     const engine = new Engine(storage, settings, location);
+    // Lock/sleep state from Rust (src-tauri/src/session.rs): now, and whenever it changes.
+    await listen<SessionStatus>("waqt://session", (e) => engine.setSession(e.payload));
+    engine.reminders.setSession(await invoke<SessionStatus>("session_state"));
     await engine.refresh();
     await listen("waqt://tick", () => void engine.refresh());
     setInterval(() => void engine.refresh(), FALLBACK_INTERVAL_MS);
@@ -120,7 +136,23 @@ export class Engine {
     };
     this.last = snap;
     for (const l of this.listeners) l(snap);
+
+    const due = this.reminders.check({ now, schedules, settings: this.settings.reminders, prayed: this.prayed });
+    for (const event of due) void this.play(event);
     return snap;
+  }
+
+  private async play(event: ReminderEvent): Promise<void> {
+    const played = await playSound(event.sound, this.settings.adhanFile);
+    log("info", `reminder: ${event.prayer} ${event.kind}${event.third ? ` (third ${event.third})` : ""} → ${event.sound}${played ? "" : " (not played)"}`);
+    if (played) this.lastSound = { key: prayerKey(event.prayerDate, event.prayer), at: Date.now() };
+  }
+
+  /** The PC was locked/unlocked or went to sleep/woke up. */
+  private setSession(status: SessionStatus): void {
+    log("info", `session: ${status.locked ? "locked" : "unlocked"}, ${status.asleep ? "asleep" : "awake"}`);
+    this.reminders.setSession(status);
+    void this.refresh();
   }
 
   private async reloadPrayed(today: string) {
@@ -132,6 +164,12 @@ export class Engine {
 
   /** Tick (or untick) a prayer, then refresh. */
   async setPrayed(prayer: Prayer, prayerDate: string, prayed: boolean): Promise<void> {
+    // Ticking a prayer stops its sound (e.g. a long adhan) if it's still playing.
+    const recent = this.lastSound && Date.now() - this.lastSound.at < SOUND_STOP_WINDOW_MS;
+    if (prayed && recent && this.lastSound?.key === prayerKey(prayerDate, prayer)) {
+      this.lastSound = null;
+      await stopSound();
+    }
     await this.storage.addPrayerEvent({ prayer, prayerDate, type: prayed ? "prayed" : "unmarked" });
     this.prayedLoadedFor = "";
     await this.refresh();

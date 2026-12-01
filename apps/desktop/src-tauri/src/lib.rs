@@ -1,10 +1,22 @@
-use std::{thread, time::Duration};
+mod audio;
+mod session;
+
+use std::{sync::Arc, thread, time::Duration};
 
 use tauri::{
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent,
 };
+
+use audio::{Audio, Clip};
+use session::{SessionChange, SessionSnapshot, SessionState};
+
+/// Shared by the commands: the audio thread and whether the PC is locked/asleep.
+struct AppState {
+    audio: Audio,
+    session: Arc<SessionState>,
+}
 
 /// Prefix for the pill's right-click menu item ids; the rest of the id is the action.
 const PILL_MENU_PREFIX: &str = "pill:";
@@ -104,6 +116,33 @@ fn on_app_menu_event(app: &AppHandle, event: MenuEvent) {
     }
 }
 
+/// Play a sound: `start`, `end` or `chime` (built in), or `file` with a path (the user's adhan).
+/// Returns false, without playing, while the PC is locked or asleep.
+#[tauri::command]
+async fn play_sound(state: State<'_, AppState>, kind: String, path: Option<String>) -> Result<bool, String> {
+    if state.session.quiet() {
+        return Ok(false);
+    }
+    let clip = match (kind.as_str(), path) {
+        ("start", _) => Clip::Builtin(audio::START),
+        ("end", _) => Clip::Builtin(audio::END),
+        ("chime", _) => Clip::Builtin(audio::CHIME),
+        ("file", Some(p)) => Clip::File(p.into()),
+        _ => return Err(format!("unknown sound '{kind}'")),
+    };
+    state.audio.play(clip).map(|_| true)
+}
+
+#[tauri::command]
+fn stop_sound(state: State<'_, AppState>) {
+    state.audio.stop();
+}
+
+#[tauri::command]
+fn session_state(state: State<'_, AppState>) -> SessionSnapshot {
+    state.session.snapshot()
+}
+
 /// Lets the (often hidden) window report status and errors to the terminal/log.
 #[tauri::command]
 fn frontend_log(level: String, message: String) {
@@ -125,7 +164,15 @@ pub fn run() {
     builder
         // SQLite storage. The schema is created/upgraded from TypeScript (src/storage/schema.ts).
         .plugin(tauri_plugin_sql::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![show_panel, quit_app, frontend_log, show_pill_menu])
+        .invoke_handler(tauri::generate_handler![
+            show_panel,
+            quit_app,
+            frontend_log,
+            show_pill_menu,
+            play_sound,
+            stop_sound,
+            session_state
+        ])
         .on_menu_event(on_app_menu_event)
         .setup(|app| {
             #[cfg(desktop)]
@@ -162,6 +209,31 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+
+            // Sounds and lock/sleep detection. Locking or sleeping also stops a sound mid-play.
+            let session = Arc::new(SessionState::default());
+            app.manage(AppState { audio: Audio::start(), session: session.clone() });
+            let handle = app.handle().clone();
+            session::watch(move |change| {
+                session.apply(change);
+                if matches!(change, SessionChange::Lock | SessionChange::Suspend) {
+                    handle.state::<AppState>().audio.stop();
+                }
+                eprintln!("[session] {change:?}");
+                let _ = handle.emit("waqt://session", session.snapshot());
+            });
+
+            // Development aid: WAQT_SOUND_TEST=1 plays the three built-in sounds at startup.
+            #[cfg(debug_assertions)]
+            if std::env::var("WAQT_SOUND_TEST").is_ok_and(|v| v == "1") {
+                let state = app.state::<AppState>();
+                for clip in [audio::START, audio::END, audio::CHIME] {
+                    if let Err(e) = state.audio.play(Clip::Builtin(clip)) {
+                        eprintln!("[audio] test failed: {e}");
+                    }
+                }
+                eprintln!("[audio] sound test queued");
+            }
 
             let handle = app.handle().clone();
             thread::spawn(move || {
