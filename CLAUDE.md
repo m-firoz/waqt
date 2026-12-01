@@ -173,6 +173,14 @@ Decisions made while building it:
 - **Right-click menu:** mark current prayer prayed, show/hide pill, Hijri offset ±, settings, quit.
 - Launch on Windows startup (default on).
 
+Implementation notes (Milestone 6):
+- Rust creates the tray (id `main`) and sends `waqt://tick` to the frontend every 5 s; a hidden WebView2 window may throttle its own timers and Tauri can't turn that off on Windows, so Rust drives the clock. `src/app/engine.ts` recomputes on each tick; `src/tray/trayController.ts` redraws the icon/tooltip/menu only when they change.
+- Icon is drawn on an OffscreenCanvas at 16 px × display scaling and passed as raw RGBA (`Image.new`). Colours are placeholders in `src/tray/drawIcon.ts` until themes (Milestone 11).
+- Autostart is only applied in release builds, so the debug exe is never registered with Windows.
+- Single-instance is registered first: a second launch brings the running Waqt forward.
+- Until Milestone 9 the location falls back to Dhaka when none is saved.
+- `frontend_log` command: the hidden window reports status/errors to the terminal (`[frontend:…]` lines).
+
 ### Pill (floating mini-widget)
 - Small, borderless, rounded, **always-on-top** window. Draggable anywhere, on any monitor; **remembers position**.
 - Content examples: `Asr · 0:42`, `Asr ends in 18m`, `Don't pray now — sunrise`, `Tahajjud · best time`, `Iftar · 1:12`.

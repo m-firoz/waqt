@@ -1,50 +1,52 @@
 import { useEffect, useState } from "react";
-import { hijriFromGregorian, isHijriSupported, PRAYERS, PRAYER_LABELS } from "@waqt/core";
-import { loadAndRepairSettings, openStorage } from "./storage";
+import type { Snapshot } from "./app/engine";
+import { getEngine } from "./app/engine";
+import { syncAutostart } from "./app/autostart";
+import { installErrorReporting, log } from "./app/log";
+import { startTray } from "./tray/trayController";
 import "./App.css";
 
-type Status =
-  | { state: "loading" }
-  | { state: "ready"; deviceId: string; issues: string[]; hijri: string }
-  | { state: "error"; message: string };
+let trayStarted = false;
+installErrorReporting();
 
-// Placeholder screen until the real schedule panel (Milestone 10). It proves the app can
-// open its database, load settings and compute the Hijri date inside WebView2.
+// Placeholder panel until Milestone 10. It starts the engine and the tray, and shows the
+// live state so the logic can be checked by eye.
 function App() {
-  const [status, setStatus] = useState<Status>({ state: "loading" });
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [autostart, setAutostart] = useState<string>("");
 
   useEffect(() => {
-    (async () => {
-      try {
-        const storage = await openStorage();
-        const { settings, issues } = await loadAndRepairSettings(storage);
-        const today = new Date().toISOString().slice(0, 10);
-        const hijri = isHijriSupported()
-          ? hijriFromGregorian(today, settings.hijriOffsetDays).label
-          : "Hijri calendar not supported by this WebView";
-        setStatus({ state: "ready", deviceId: await storage.deviceId(), issues, hijri });
-      } catch (e) {
-        setStatus({ state: "error", message: e instanceof Error ? e.message : String(e) });
-      }
-    })();
+    let unsubscribe = () => {};
+    getEngine()
+      .then(async (engine) => {
+        unsubscribe = engine.subscribe(setSnap);
+        if (!trayStarted) {
+          trayStarted = true;
+          await startTray(engine);
+          const auto = await syncAutostart(engine.snapshot!.settings.system.autostart);
+          setAutostart(auto);
+          const s = engine.snapshot!;
+          log("info", `ready: pill="${s.pill.label}" mode=${s.pill.mode} hijri="${s.hijri?.date.label}" autostart=${auto}`);
+        }
+      })
+      .catch((e) => {
+        const message = e instanceof Error ? e.message : String(e);
+        log("error", `startup failed: ${message}`);
+        setError(message);
+      });
+    return () => unsubscribe();
   }, []);
+
+  if (error) return <main className="container"><p role="alert">Error: {error}</p></main>;
+  if (!snap) return <main className="container"><p>Starting…</p></main>;
 
   return (
     <main className="container">
       <h1>Waqt</h1>
-      <ul>
-        {PRAYERS.map((p) => (
-          <li key={p}>{PRAYER_LABELS[p]}</li>
-        ))}
-      </ul>
-      {status.state === "loading" && <p>Opening storage…</p>}
-      {status.state === "error" && <p role="alert">Storage error: {status.message}</p>}
-      {status.state === "ready" && (
-        <p data-testid="storage-status">
-          Storage ready · device {status.deviceId.slice(0, 8)} · {status.hijri}
-          {status.issues.length > 0 && ` · repaired ${status.issues.length} setting(s)`}
-        </p>
-      )}
+      <p data-testid="pill-label"><strong>{snap.pill.label}</strong> ({snap.pill.mode})</p>
+      <p>{snap.hijri?.date.label ?? "Hijri date unavailable"} · {snap.location.name}</p>
+      <p>Autostart: {autostart || "…"}</p>
     </main>
   );
 }

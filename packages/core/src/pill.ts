@@ -16,6 +16,8 @@ export interface PillState {
   prayerDate?: string;
   /** What the countdown in `label` counts to. */
   countdownTo?: Date;
+  /** Where the current countdown started (for the tray's progress ring). */
+  countdownFrom?: Date;
   /** The forbidden band being shown, in forbidden mode. */
   forbidden?: ForbiddenKind;
   /** True when the pill's "✓ prayed" action applies (an open, unticked prayer). */
@@ -38,7 +40,8 @@ interface Located {
   window: PrayerWindow;
 }
 
-function prayerName(prayer: Prayer, schedule: DaySchedule, settings: ReminderSettings): string {
+/** A prayer's display name on a given day ("Jumu'ah" for Dhuhr on Fridays when Jumu'ah mode is on). */
+export function prayerName(prayer: Prayer, schedule: DaySchedule, settings: ReminderSettings): string {
   if (prayer === "dhuhr" && schedule.isFriday && settings.jumuah.enabled) return STRINGS.jumuah;
   return PRAYER_LABELS[prayer];
 }
@@ -53,6 +56,31 @@ const within = (t: number, s: { start: Date; end: Date }) => s.start.getTime() <
 
 /** What the pill (and tray tooltip, and state.json) should show at `now`. Pure. */
 export function getPillState(input: PillInput): PillState {
+  const state = computePillState(input);
+  if (!state.countdownTo || state.countdownFrom) return state;
+  return { ...state, countdownFrom: lastBoundaryBefore(input.now, input.schedules) };
+}
+
+/** The most recent schedule boundary at or before `now` (start of a neutral countdown). */
+function lastBoundaryBefore(now: Date, schedules: readonly DaySchedule[]): Date | undefined {
+  const t = now.getTime();
+  let best: Date | undefined;
+  const consider = (d: Date) => {
+    if (d.getTime() <= t && (!best || d.getTime() > best.getTime())) best = d;
+  };
+  for (const s of schedules) {
+    for (const p of PRAYERS) {
+      consider(s.windows[p].start);
+      consider(s.windows[p].end);
+    }
+    for (const b of s.forbidden) consider(b.end);
+    s.night.thirdEnds.forEach(consider);
+    if (s.tahajjud) consider(s.tahajjud.end);
+  }
+  return best;
+}
+
+function computePillState(input: PillInput): PillState {
   const { now, schedules, settings, prayed, ramadan } = input;
   const t = now.getTime();
   const warnMs = settings.endWarningMinutes * 60_000;
@@ -77,31 +105,32 @@ export function getPillState(input: PillInput): PillState {
       const [t1, t2] = schedule.night.thirdEnds;
       const third: 1 | 2 | 3 = t < t1.getTime() ? 1 : t < t2.getTime() ? 2 : 3;
       if (third === 3) {
-        return withRamadan({ ...base, mode: "open", countdownTo: w.end, label: STRINGS.ishaUntilFajr(formatCountdown(w.end.getTime() - t)) });
+        return withRamadan({ ...base, mode: "open", countdownFrom: t2, countdownTo: w.end, label: STRINGS.ishaUntilFajr(formatCountdown(w.end.getTime() - t)) });
       }
       const segEnd = third === 1 ? t1 : t2;
+      const segStart = third === 1 ? w.start : t1;
       const left = segEnd.getTime() - t;
       if (left <= warnMs) {
-        return withRamadan({ ...base, mode: "closing", countdownTo: segEnd, label: STRINGS.ishaThirdEndsIn(third, formatMinutes(left)) });
+        return withRamadan({ ...base, mode: "closing", countdownFrom: segStart, countdownTo: segEnd, label: STRINGS.ishaThirdEndsIn(third, formatMinutes(left)) });
       }
       const label = third === 1 ? STRINGS.open("Isha", formatCountdown(left)) : STRINGS.ishaSecondThird(formatCountdown(left));
-      return withRamadan({ ...base, mode: "open", countdownTo: segEnd, label });
+      return withRamadan({ ...base, mode: "open", countdownFrom: segStart, countdownTo: segEnd, label });
     }
 
     const name = prayerName(w.prayer, schedule, settings);
     const left = w.end.getTime() - t;
     // Includes very short windows, which are amber from the moment they open.
     if (left <= warnMs) {
-      return withRamadan({ ...base, mode: "closing", countdownTo: w.end, label: STRINGS.endsIn(name, formatMinutes(left)) });
+      return withRamadan({ ...base, mode: "closing", countdownFrom: w.start, countdownTo: w.end, label: STRINGS.endsIn(name, formatMinutes(left)) });
     }
-    return withRamadan({ ...base, mode: "open", countdownTo: w.end, label: STRINGS.open(name, formatCountdown(left)) });
+    return withRamadan({ ...base, mode: "open", countdownFrom: w.start, countdownTo: w.end, label: STRINGS.open(name, formatCountdown(left)) });
   }
 
   // 2. A forbidden band.
   for (const s of schedules) {
     const band = s.forbidden.find((b) => within(t, b));
     if (band) {
-      return withRamadan({ mode: "forbidden", forbidden: band.kind, countdownTo: band.end, canTick: false, label: STRINGS.forbidden(band.kind) });
+      return withRamadan({ mode: "forbidden", forbidden: band.kind, countdownFrom: band.start, countdownTo: band.end, canTick: false, label: STRINGS.forbidden(band.kind) });
     }
   }
 
@@ -111,6 +140,7 @@ export function getPillState(input: PillInput): PillState {
       const remaining = formatCountdown(s.tahajjud.end.getTime() - t);
       return withRamadan({
         mode: "tahajjud",
+        countdownFrom: s.tahajjud.start,
         countdownTo: s.tahajjud.end,
         canTick: false,
         label: ramadan ? STRINGS.tahajjudRamadan(remaining) : STRINGS.tahajjud(remaining),

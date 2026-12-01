@@ -1,11 +1,17 @@
+use std::{thread, time::Duration};
+
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WindowEvent,
+    AppHandle, Emitter, Manager, WindowEvent,
 };
 
+/// How often the frontend is told to recompute. Driving updates from Rust keeps time even
+/// while the window is hidden (a hidden webview may slow its own timers).
+const TICK_INTERVAL: Duration = Duration::from_secs(5);
+
 /// Show and focus the main (panel) window.
-fn show_main_window(app: &tauri::AppHandle) {
+fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
@@ -13,14 +19,47 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+fn show_panel(app: AppHandle) {
+    show_main_window(&app);
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Lets the (often hidden) window report status and errors to the terminal/log.
+#[tauri::command]
+fn frontend_log(level: String, message: String) {
+    eprintln!("[frontend:{level}] {message}");
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+
+    // Must be the first plugin: a second launch just brings the running Waqt's panel forward.
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }));
+    }
+
+    builder
         // SQLite storage. The schema is created/upgraded from TypeScript (src/storage/schema.ts).
         .plugin(tauri_plugin_sql::Builder::default().build())
+        .invoke_handler(tauri::generate_handler![show_panel, quit_app, frontend_log])
         .setup(|app| {
-            // Milestone 1: a static tray icon with a minimal menu.
-            // The dynamic icon, tooltip contents and full menu come in Milestone 6.
+            #[cfg(desktop)]
+            app.handle().plugin(tauri_plugin_autostart::init(
+                tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+                None,
+            ))?;
+
+            // The tray. Its live icon, tooltip and full menu are set from TypeScript
+            // (src/tray/trayController.ts); this minimal menu is only a fallback.
             let open_i = MenuItem::with_id(app, "open", "Open Waqt", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_i, &quit_i])?;
@@ -47,6 +86,12 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+
+            let handle = app.handle().clone();
+            thread::spawn(move || loop {
+                thread::sleep(TICK_INTERVAL);
+                let _ = handle.emit("waqt://tick", ());
+            });
             Ok(())
         })
         // Closing the panel hides it; Waqt keeps running in the tray. Quit is in the tray menu.
