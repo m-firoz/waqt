@@ -15,6 +15,7 @@ This file is the source of truth for every session. Read it fully before making 
 - **Keep the core pure.** All prayer/reminder logic lives in `packages/core` with no Tauri, DOM, storage or OS imports, so it can be reused by a future phone PWA.
 - **Test the core.** Every core function gets unit tests (Vitest). Prayer-window and reminder-state logic must be tested across edge cases (midnight crossover, DST/time zone changes, Fridays, Ramadan, locked PC, sleep/wake, very short windows).
 - Work milestone by milestone (Section 12). At the end of each milestone, summarise what was done and what's next.
+- **Keep the public GitHub repo up to date:** https://github.com/m-firoz/waqt (MIT). At the end of each milestone (and after any other agreed change), commit and push to `origin main`. Commits use the GitHub private address `102921024+m-firoz@users.noreply.github.com` (set in this repo's git config) — never the personal email. Scan for secrets before pushing.
 
 ---
 
