@@ -33,7 +33,18 @@
     <path d="M0 820 Q360 700 690 800 T1024 770 V1024 H0 Z" fill="url(#duneFront)"/>
     <!-- palm tree -->
     <g fill="#2a1630">
-      <path d="M622 812 Q652 620 676 436 L704 438 Q684 628 664 816 Z"/>
+      <!-- trunk: wider at the base, curving like a real palm, with faint ring marks -->
+      <clipPath id="trunk"><path d="M592 822 C 650 720, 606 580, 676 438 L 704 446 C 648 580, 694 722, 644 826 Z"/></clipPath>
+      <path d="M592 822 C 650 720, 606 580, 676 438 L 704 446 C 648 580, 694 722, 644 826 Z"/>
+      <g fill="none" stroke="#45294d" stroke-width="5" stroke-linecap="round" clip-path="url(#trunk)">
+        <path d="M606 780 Q628 774 646 780"/>
+        <path d="M618 730 Q638 724 656 730"/>
+        <path d="M622 680 Q642 674 660 680"/>
+        <path d="M630 628 Q648 622 664 628"/>
+        <path d="M642 576 Q658 570 674 576"/>
+        <path d="M656 524 Q670 518 684 524"/>
+        <path d="M668 478 Q680 472 692 478"/>
+      </g>
       <path d="M690 432 Q570 400 462 528 Q585 446 690 448 Z"/>
       <path d="M690 432 Q596 316 512 326 Q612 360 686 446 Z"/>
       <path d="M690 432 Q664 328 716 252 Q692 350 702 438 Z"/>
