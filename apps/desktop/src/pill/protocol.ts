@@ -1,4 +1,4 @@
-import type { PillMode } from "@waqt/core";
+import type { PillMode, PillStyle } from "@waqt/core";
 
 /** Messages between the main window (which owns the logic) and the pill window (which only draws). */
 export const PILL_EVENTS = {
@@ -20,6 +20,8 @@ export interface PillView {
   tickName?: string;
   /** The current theme's CSS (fonts + variables), so the pill matches the panel. */
   themeCss: string;
+  /** The user's pill look (colours, font, size, blob). */
+  pillStyle: PillStyle;
 }
 
 export interface PillSize {

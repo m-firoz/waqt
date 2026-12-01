@@ -4,8 +4,8 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { log } from "../app/log";
 import { applyThemeCss } from "../theme/themes";
+import { PillFace } from "./PillFace";
 import { PILL_EVENTS, type PillAction, type PillSize, type PillView } from "./protocol";
-import "./pill.css";
 
 const DRAG_THRESHOLD_PX = 4;
 const sendAction = (action: PillAction) => void emit(PILL_EVENTS.action, action);
@@ -47,7 +47,7 @@ export function Pill() {
     const ro = new ResizeObserver(report);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [view?.label, view?.canTick]);
+  }, [view?.label, view?.canTick, view?.pillStyle]);
 
   if (!view) return null;
 
@@ -71,9 +71,10 @@ export function Pill() {
   };
 
   return (
-    <div
-      ref={contentRef}
-      className={`pill pill--${view.mode}`}
+    <PillFace
+      innerRef={contentRef}
+      view={view}
+      pillStyle={view.pillStyle}
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
@@ -84,9 +85,8 @@ export function Pill() {
       }}
       role="status"
       aria-live="polite"
-    >
-      <span className="pill__label">{view.label}</span>
-      {view.canTick && (
+      tick={
+        view.canTick && (
         <button
           className="pill__tick"
           title={view.tickName ? `Mark ${view.tickName} prayed` : "Mark prayed"}
@@ -97,7 +97,8 @@ export function Pill() {
         >
           ✓
         </button>
-      )}
-    </div>
+        )
+      }
+    />
   );
 }

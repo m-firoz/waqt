@@ -20,6 +20,25 @@ export type TimeFormat = "24h" | "12h";
 export type ThemeMode = "system" | "light" | "dark";
 export type TrayIconStyle = "digits" | "ring";
 
+/** "theme": the pill uses the theme's colours for each state; "custom": the user's own colours. */
+export type PillColors = "theme" | "custom";
+export type PillFont = "theme" | "segoe" | "georgia" | "consolas";
+export type PillTextSize = "small" | "medium" | "large";
+
+/** How the floating pill looks (on top of the theme). */
+export interface PillStyle {
+  colors: PillColors;
+  /** Custom colours (#rrggbb), used when colors = "custom". The state still shows as a small dot. */
+  background: string;
+  text: string;
+  font: PillFont;
+  size: PillTextSize;
+  bold: boolean;
+  /** A soft blob that slowly drifts around inside the pill (off by default). */
+  blob: boolean;
+  blobColor: string;
+}
+
 export interface Settings {
   calc: CalcSettings;
   reminders: ReminderSettings;
@@ -39,6 +58,7 @@ export interface Settings {
     pillEnabled: boolean;
     /** Where the pill was last left, in physical screen pixels; null = default corner. */
     pillPosition: { x: number; y: number } | null;
+    pillStyle: PillStyle;
   };
   system: { autostart: boolean };
 }
@@ -74,6 +94,16 @@ export const DEFAULT_SETTINGS: Settings = {
     trayIconStyle: "digits",
     pillEnabled: true,
     pillPosition: null,
+    pillStyle: {
+      colors: "theme",
+      background: "#2e2a52",
+      text: "#f6f1ff",
+      font: "theme",
+      size: "medium",
+      bold: true,
+      blob: false,
+      blobColor: "#f0b45a",
+    },
   },
   system: { autostart: true },
 };
@@ -205,6 +235,9 @@ export function normalizeSettings(input: unknown): { settings: Settings; issues:
   const locIn = r.obj(root.location, "location");
   const dispIn = r.obj(root.display, "display");
   const sysIn = r.obj(root.system, "system");
+  const pillIn = r.obj(dispIn.pillStyle, "display.pillStyle");
+  const dp = d.display.pillStyle;
+  const HEX = /^#[0-9a-fA-F]{6}$/;
 
   const settings: Settings = {
     calc,
@@ -220,6 +253,16 @@ export function normalizeSettings(input: unknown): { settings: Settings; issues:
       trayIconStyle: r.oneOf(dispIn.trayIconStyle, ["digits", "ring"] as const, d.display.trayIconStyle, "display.trayIconStyle"),
       pillEnabled: r.bool(dispIn.pillEnabled, d.display.pillEnabled, "display.pillEnabled"),
       pillPosition: r.point(dispIn.pillPosition, "display.pillPosition"),
+      pillStyle: {
+        colors: r.oneOf(pillIn.colors, ["theme", "custom"] as const, dp.colors, "display.pillStyle.colors"),
+        background: r.str(pillIn.background, dp.background, HEX, "display.pillStyle.background"),
+        text: r.str(pillIn.text, dp.text, HEX, "display.pillStyle.text"),
+        font: r.oneOf(pillIn.font, ["theme", "segoe", "georgia", "consolas"] as const, dp.font, "display.pillStyle.font"),
+        size: r.oneOf(pillIn.size, ["small", "medium", "large"] as const, dp.size, "display.pillStyle.size"),
+        bold: r.bool(pillIn.bold, dp.bold, "display.pillStyle.bold"),
+        blob: r.bool(pillIn.blob, dp.blob, "display.pillStyle.blob"),
+        blobColor: r.str(pillIn.blobColor, dp.blobColor, HEX, "display.pillStyle.blobColor"),
+      },
     },
     system: { autostart: r.bool(sysIn.autostart, d.system.autostart, "system.autostart") },
   };

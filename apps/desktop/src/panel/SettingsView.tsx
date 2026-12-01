@@ -14,6 +14,7 @@ import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
 import { playSound, stopSound } from "../app/sounds";
 import { LocationPicker } from "../location/LocationPicker";
+import { PillSettings } from "./PillSettings";
 import { THEMES } from "../theme/themes";
 import { PRAYER_NAMES, TEXT } from "./text";
 
@@ -187,8 +188,9 @@ export function SettingsView({ engine, snap }: { engine: Engine; snap: Snapshot 
           options={T.trayIcons}
           onChange={(v) => set((x) => ({ ...x, display: { ...x.display, trayIconStyle: v } }))}
         />
-        <Check label={T.pill} checked={s.display.pillEnabled} onChange={(on) => void (on ? engine.showPill() : engine.turnOffPill())} />
       </Section>
+
+      <PillSettings engine={engine} snap={snap} />
 
       <Section title={T.system}>
         <Check

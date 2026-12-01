@@ -30,6 +30,7 @@ describe("defaults", () => {
       trayIconStyle: "digits",
       pillEnabled: true,
       pillPosition: null,
+      pillStyle: expect.objectContaining({ colors: "theme", blob: false }),
     });
     expect(s.system.autostart).toBe(true);
   });
@@ -197,5 +198,28 @@ describe("adjustHijriOffset (tray ±)", () => {
   it("doesn't change the original settings object", () => {
     adjustHijriOffset(DEFAULT_SETTINGS, 1);
     expect(DEFAULT_SETTINGS.hijriOffsetDays).toBe(0);
+  });
+});
+
+describe("pill style", () => {
+  it("defaults to the theme's colours, medium bold text and no blob", () => {
+    expect(normalizeSettings({}).settings.display.pillStyle).toEqual(DEFAULT_SETTINGS.display.pillStyle);
+    expect(DEFAULT_SETTINGS.display.pillStyle).toMatchObject({ colors: "theme", size: "medium", bold: true, blob: false });
+  });
+
+  it("keeps valid custom choices", () => {
+    const style = { colors: "custom", background: "#112233", text: "#FFEEDD", font: "georgia", size: "large", bold: false, blob: true, blobColor: "#00ff88" };
+    const { settings, issues } = normalizeSettings({ display: { pillStyle: style } });
+    expect(issues).toEqual([]);
+    expect(settings.display.pillStyle).toEqual(style);
+  });
+
+  it("replaces bad colours and options with defaults, and says so", () => {
+    const { settings, issues } = normalizeSettings({
+      display: { pillStyle: { background: "red", text: "#12345", font: "comic", size: 3, blobColor: "url(x)" } },
+    });
+    const d = DEFAULT_SETTINGS.display.pillStyle;
+    expect(settings.display.pillStyle).toMatchObject({ background: d.background, text: d.text, font: d.font, size: d.size, blobColor: d.blobColor });
+    expect(issues).toHaveLength(5);
   });
 });

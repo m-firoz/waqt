@@ -25,6 +25,70 @@ html.pill-window #root {
   background: var(--pill-bg);
   color: var(--pill-fg);
   border: var(--pill-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.pill__label,
+.pill__tick,
+.pill__dot {
+  position: relative;
+  z-index: 1;
+}
+
+/* Custom colours: the state (open, closing…) shows as a small dot in the theme's state colour. */
+.pill__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-left: -4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pill-fg) 45%, transparent);
+}
+.pill__dot--neutral { background: var(--color-neutral-bg); }
+.pill__dot--open { background: var(--color-open-bg); }
+.pill__dot--closing { background: var(--color-closing-bg); }
+.pill__dot--forbidden { background: var(--color-forbidden-bg); }
+.pill__dot--tahajjud { background: var(--color-tahajjud-bg); }
+
+/*
+ * The drifting blob. Only transforms are animated, so the graphics card does the work and the
+ * pill costs almost no CPU. The outer layer spans the pill, so translateX(%) crosses its width;
+ * the inner layer bobs up and down on a different beat, so the path never quite repeats.
+ */
+.pill__blob-x {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: pill-blob-x 17s ease-in-out infinite alternate;
+}
+.pill__blob-y {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  animation: pill-blob-y 6.5s ease-in-out infinite alternate;
+}
+.pill__blob {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--blob-color) 0%, color-mix(in srgb, var(--blob-color) 55%, transparent) 40%, transparent 70%);
+  opacity: 0.8;
+  animation: pill-blob-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes pill-blob-x {
+  from { transform: translateX(4%); }
+  to { transform: translateX(92%); }
+}
+@keyframes pill-blob-y {
+  from { transform: translateY(-9px); }
+  to { transform: translateY(9px); }
+}
+@keyframes pill-blob-breathe {
+  from { transform: scale(0.85); }
+  to { transform: scale(1.25); }
 }
 
 /* Keep the right padding symmetric when there's no ✓ button. */
@@ -63,4 +127,9 @@ html.pill-window #root {
 
 @media (prefers-reduced-motion: reduce) {
   .pill__tick { transition: none; }
+  /* Windows' "show animations" is off: keep the blob still, near the start. */
+  .pill__blob-x,
+  .pill__blob-y,
+  .pill__blob { animation: none; }
+  .pill__blob-x { transform: translateX(12%); }
 }

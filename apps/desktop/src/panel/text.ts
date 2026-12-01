@@ -6,6 +6,26 @@ import type { ForbiddenKind, HighLatitudeRuleId, Madhab, Prayer, RamadanMode, St
 
 export const TEXT = {
   tabs: { today: "Today", log: "Log", settings: "Settings", about: "About" },
+  pill: {
+    title: "Pill",
+    show: "Show the floating pill",
+    preview: "Preview of the pill",
+    colours: "Colours",
+    themeColours: "From the theme (changes with each state)",
+    ownColours: "My own colours",
+    background: "Background",
+    text: "Text",
+    dotHint: "With your own colours, a small dot shows the state: open, closing, don't pray, Tahajjud.",
+    font: "Font",
+    fonts: { theme: "From the theme", segoe: "Segoe UI", georgia: "Georgia", consolas: "Consolas" },
+    size: "Size",
+    sizes: { small: "Small", medium: "Medium", large: "Large" },
+    bold: "Bold text",
+    blobTitle: "Blob",
+    blob: "A soft blob that slowly drifts around inside the pill",
+    blobColour: "Blob colour",
+    blobHint: "It stays still when animations are turned off in Windows settings.",
+  },
   about: {
     tagline: "A prayer timer for the Windows system tray, to help you pray on time while you work.",
     licence: "Free and open source under the MIT licence:",
@@ -90,7 +110,6 @@ export const TEXT = {
     theme: "Theme",
     trayIcon: "Tray icon",
     trayIcons: { digits: "Minutes left", ring: "Progress ring" } satisfies Record<TrayIconStyle, string>,
-    pill: "Show the floating pill",
 
     system: "System",
     autostart: "Start Waqt when Windows starts",

@@ -85,7 +85,7 @@ export async function startPill(engine: Engine): Promise<void> {
       cssKey = themeKey;
       css = cssFor(getTheme(theme), themeMode);
     }
-    return { label: pill.label, mode: pill.mode, canTick: pill.canTick, ...(tickName ? { tickName } : {}), themeCss: css };
+    return { label: pill.label, mode: pill.mode, canTick: pill.canTick, ...(tickName ? { tickName } : {}), themeCss: css, pillStyle: settings.display.pillStyle };
   }
 
   async function update(snap: Snapshot) {
