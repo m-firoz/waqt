@@ -13,6 +13,7 @@ export * from "./pill";
 export * from "./log";
 export * from "./settings";
 export * from "./hijri";
+export * from "./storage";
 export { STRINGS, formatCountdown, formatMinutes } from "./strings";
 export {
   addDays,

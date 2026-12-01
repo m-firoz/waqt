@@ -227,6 +227,13 @@ Storage is behind a `Storage` interface so a sync-backed adapter can be added in
   - `unmarked` lets the user undo a tick; current status = latest event per prayer/date. No event = blank.
 - `settings`: single row holding a **versioned JSON document** (`schema_version` + data), with `updated_at`. Settings schema and defaults are defined in `packages/core`, with a migration function per version.
 - `locations`: saved/last-used locations (`name, lat, lng, tz, source (auto|manual|custom), last_used_at`).
+- `meta`: key/value for internal values (currently just `device_id`).
+
+### Implementation (Milestone 5)
+- The `Storage` interface (types only) is in `packages/core/src/storage.ts`. Implementations are in `apps/desktop/src/storage/`: `SqliteStorage` (Tauri SQL plugin) and `MemoryStorage` (tests/previews). Both pass the same contract tests (`apps/desktop/tests/storageContract.ts`); any future sync adapter must pass them too.
+- Database file: `%APPDATA%\app.waqt.desktop\waqt.db`.
+- Schema changes are numbered steps in `apps/desktop/src/storage/schema.ts`, tracked with `PRAGMA user_version`. Never edit a released step; add a new one.
+- SQL uses `$1, $2…` placeholders, numbered in order of first appearance. Desktop tests run the real SQL on Node's built-in `node:sqlite`.
 
 ---
 

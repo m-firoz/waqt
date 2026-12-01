@@ -1,0 +1,9 @@
+{
+  // Tests run in Node, so they get Node's types (the app itself doesn't).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [".", "../src"],
+  "references": []
+}

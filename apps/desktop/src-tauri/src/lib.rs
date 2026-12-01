@@ -16,6 +16,8 @@ fn show_main_window(app: &tauri::AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // SQLite storage. The schema is created/upgraded from TypeScript (src/storage/schema.ts).
+        .plugin(tauri_plugin_sql::Builder::default().build())
         .setup(|app| {
             // Milestone 1: a static tray icon with a minimal menu.
             // The dynamic icon, tooltip contents and full menu come in Milestone 6.
