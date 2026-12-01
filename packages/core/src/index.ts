@@ -8,6 +8,10 @@
 export * from "./prayers";
 export * from "./calcSettings";
 export * from "./schedule";
+export * from "./reminders";
+export * from "./pill";
+export * from "./log";
+export { STRINGS, formatCountdown, formatMinutes } from "./strings";
 export {
   addDays,
   isValidLocalDate,

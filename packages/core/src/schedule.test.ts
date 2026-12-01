@@ -118,6 +118,36 @@ describe("Dhaka, 1 Dec 2026 (Karachi, Hanafi — the defaults)", () => {
   });
 });
 
+describe("times change from day to day", () => {
+  const tz = DHAKA.tz;
+  const day = (date: string) => getDaySchedule(date, DHAKA, DEFAULT_CALC_SETTINGS);
+
+  it("recalculates every day (1 Dec vs 2 Dec differ, by only a minute or two)", () => {
+    const a = day("2026-12-01");
+    const b = day("2026-12-02");
+    const changed = Object.keys(a.times).filter(
+      (k) => a.times[k as keyof typeof a.times].getTime() - 86_400_000 !== b.times[k as keyof typeof b.times].getTime(),
+    );
+    expect(changed.length).toBeGreaterThan(0);
+    for (const k of Object.keys(a.times) as (keyof typeof a.times)[]) {
+      const drift = Math.abs(minutesBetween(a.times[k], b.times[k]) - 24 * 60);
+      expect(drift).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("follows the seasons (Dhaka summer vs winter)", () => {
+    const winter = day("2026-12-21");
+    const summer = day("2026-06-21");
+    // Long summer days: earlier Fajr, later Maghrib.
+    expect(hm(summer.times.fajr, tz) < hm(winter.times.fajr, tz)).toBe(true);
+    expect(hm(summer.times.maghrib, tz) > hm(winter.times.maghrib, tz)).toBe(true);
+    // And so a shorter night.
+    expect(minutesBetween(summer.night.start, summer.night.end)).toBeLessThan(
+      minutesBetween(winter.night.start, winter.night.end),
+    );
+  });
+});
+
 describe("settings", () => {
   const base = getDaySchedule("2026-12-01", DHAKA, DEFAULT_CALC_SETTINGS);
 

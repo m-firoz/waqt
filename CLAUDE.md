@@ -120,9 +120,17 @@ Per prayer (Fajr, Dhuhr, Asr, Maghrib, Isha):
 
 **Ramadan mode**: suhoor-ends (Fajr) and iftar (Maghrib) countdowns in pill + panel. Turns on automatically when Hijri month = 9, with a **manual on/off override** so a wrong Hijri date never breaks it.
 
-All reminder logic must be implemented as **pure functions in core**:
-`getReminderActions(now, prayerWindows, settings, log, isLocked) → actions[]`
-The desktop shell only executes the actions (play sound, update pill, write log).
+All reminder logic must be implemented as **pure functions in core** (implemented in Milestone 3):
+- `getReminderActions({ now, lastCheckedAt, schedules, settings, prayed, isLocked }) → sounds[]` — what to play now. `lastCheckedAt` is the last check while unlocked/awake (null on startup), so nothing before it is ever replayed; independently, any event more than **2 minutes** old is dropped as stale (sleep/hibernate safety net).
+- `getPillState({ now, schedules, settings, prayed, ramadan }) → { mode, label, … }` — pill, tooltip and `state.json` content.
+- `prayedSet(events)` reduces the append-only log; `canTick(...)` allows any prayer whose window has opened.
+The desktop shell only executes the results (play sound, render pill, write log).
+
+Decisions made while building it:
+- Mosque mode: if a jamaat offset is set for a prayer, the pre-reminder chime is N minutes before the **jamaat time**; otherwise before the window opens.
+- Ramadan: an open, unticked prayer always shows first. Otherwise the countdown to Maghrib reads `Iftar · h:mm`, the countdown to Fajr reads `Suhoor ends · h:mm`, and in the last third `Tahajjud · suhoor ends in h:mm`.
+- If two identical sounds are due at once (e.g. mosque and Jumu'ah chimes), play it once.
+- Pill priority: open unticked prayer → forbidden band → Tahajjud (last third, Isha ticked) → countdown to next prayer.
 
 ---
 
