@@ -10,6 +10,21 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* Optional decorative pattern from the theme (Calm: faint geometric stars). */
+  background-image: var(--panel-pattern, none);
+}
+.panel h2,
+.panel h3,
+.panel h4,
+.panel-status,
+.panel-tabs button {
+  font-family: var(--font-display, var(--font-ui));
+}
+/* Optional theme motif before the status line (Calm: a crescent). */
+.panel-status::before {
+  content: var(--brand-glyph, none);
+  margin-right: var(--space-2);
+  color: var(--color-accent);
 }
 .panel-head {
   padding: var(--space-3) var(--space-3) var(--space-2);

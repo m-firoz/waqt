@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { log } from "../app/log";
+import { applyThemeCss } from "../theme/themes";
 import { PILL_EVENTS, type PillAction, type PillSize, type PillView } from "./protocol";
 import "./pill.css";
 
@@ -26,7 +27,10 @@ export function Pill() {
 
   useEffect(() => {
     document.documentElement.classList.add("pill-window");
-    const unlisten = listen<PillView>(PILL_EVENTS.state, (e) => setView(e.payload));
+    const unlisten = listen<PillView>(PILL_EVENTS.state, (e) => {
+      applyThemeCss(e.payload.themeCss);
+      setView(e.payload);
+    });
     void emit(PILL_EVENTS.ready, null);
     return () => void unlisten.then((u) => u());
   }, []);

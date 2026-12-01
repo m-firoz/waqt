@@ -181,7 +181,7 @@ export class Engine {
   }
 
   private async play(event: ReminderEvent): Promise<void> {
-    const played = await playSound(event.sound, this.settings.adhanFile);
+    const played = await playSound(event.sound, this.settings.adhanFile, this.settings.display.theme);
     log("info", `reminder: ${event.prayer} ${event.kind}${event.third ? ` (third ${event.third})` : ""} → ${event.sound}${played ? "" : " (not played)"}`);
     if (played) this.lastSound = { key: prayerKey(event.prayerDate, event.prayer), at: Date.now() };
   }

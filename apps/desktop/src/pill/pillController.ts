@@ -5,6 +5,7 @@ import { PRAYERS, prayerName } from "@waqt/core";
 import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
 import { clampOntoScreen, initialPillPosition, type Point, type Rect } from "./placement";
+import { cssFor, getTheme } from "../theme/themes";
 import { PILL_EVENTS, type PillAction, type PillSize, type PillView } from "./protocol";
 
 const SAVE_POSITION_DELAY_MS = 700;
@@ -72,11 +73,19 @@ export async function startPill(engine: Engine): Promise<void> {
     if (clamped.x !== pos.x || clamped.y !== pos.y) await win!.setPosition(new PhysicalPosition(clamped.x, clamped.y));
   }
 
+  let cssKey = "";
+  let css = "";
   function viewFor(snap: Snapshot): PillView {
     const { pill, schedules, settings } = snap;
     const sched = schedules.find((s) => s.date === pill.prayerDate);
     const tickName = pill.canTick && pill.prayer && sched ? prayerName(pill.prayer, sched, settings.reminders) : undefined;
-    return { label: pill.label, mode: pill.mode, canTick: pill.canTick, ...(tickName ? { tickName } : {}) };
+    const { theme, themeMode } = settings.display;
+    const themeKey = `${theme}|${themeMode}`;
+    if (themeKey !== cssKey) {
+      cssKey = themeKey;
+      css = cssFor(getTheme(theme), themeMode);
+    }
+    return { label: pill.label, mode: pill.mode, canTick: pill.canTick, ...(tickName ? { tickName } : {}), themeCss: css };
   }
 
   async function update(snap: Snapshot) {

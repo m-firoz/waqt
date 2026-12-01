@@ -6,6 +6,7 @@ import { adjustHijriOffset, formatClock, prayerName, ringRemaining, trayIconText
 import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
 import { openPanel } from "../panel/nav";
+import { getTheme } from "../theme/themes";
 import { drawTrayIcon, trayIconSize } from "./drawIcon";
 
 /** The tray is created in Rust (id "main"); this keeps its icon, tooltip and menu up to date. */
@@ -49,10 +50,11 @@ export async function startTray(engine: Engine): Promise<void> {
       // The ring redraws in 1/64 steps, so at most a few times a minute.
       const ringStep = Math.round(ringRemaining(pill, now) * 64);
       const style = settings.display.trayIconStyle;
-      const key = `${style}|${pill.mode}|${size}|${style === "digits" ? text : ringStep}`;
+      const theme = getTheme(settings.display.theme);
+      const key = `${theme.id}|${style}|${pill.mode}|${size}|${style === "digits" ? text : ringStep}`;
       if (key !== iconKey) {
         iconKey = key;
-        const rgba = drawTrayIcon({ style, mode: pill.mode, text, remaining: ringStep / 64, size });
+        const rgba = drawTrayIcon({ style, mode: pill.mode, text, remaining: ringStep / 64, size, tray: theme.tray });
         const image = await Image.new(rgba, size, size);
         await tray.setIcon(image);
         await image.close();

@@ -142,6 +142,21 @@ async fn locate() -> Result<location::Position, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Play a sound sent as raw bytes (a theme's own start/end/chime). Same rules as play_sound.
+#[tauri::command]
+async fn play_sound_bytes(state: State<'_, AppState>, request: tauri::ipc::Request<'_>) -> Result<bool, String> {
+    if state.session.quiet() {
+        return Ok(false);
+    }
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected raw sound bytes".into());
+    };
+    if bytes.len() > 5 * 1024 * 1024 {
+        return Err("sound too large".into());
+    }
+    state.audio.play(Clip::Bytes(bytes.clone())).map(|_| true)
+}
+
 #[tauri::command]
 fn stop_sound(state: State<'_, AppState>) {
     state.audio.stop();
@@ -180,6 +195,7 @@ pub fn run() {
             frontend_log,
             show_pill_menu,
             play_sound,
+            play_sound_bytes,
             stop_sound,
             session_state,
             locate

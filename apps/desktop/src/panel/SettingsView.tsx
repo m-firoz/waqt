@@ -14,12 +14,12 @@ import type { Engine, Snapshot } from "../app/engine";
 import { log } from "../app/log";
 import { playSound, stopSound } from "../app/sounds";
 import { LocationPicker } from "../location/LocationPicker";
+import { THEMES } from "../theme/themes";
 import { PRAYER_NAMES, TEXT } from "./text";
 
 const T = TEXT.settings;
 const AUDIO_EXTENSIONS = ["mp3", "wav", "ogg", "flac", "m4a"];
 const ADJUSTABLE: (keyof TimeAdjustments)[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
-const THEMES = ["calm", "8bit"];
 
 /** Every setting, saved as soon as it changes. */
 export function SettingsView({ engine, snap }: { engine: Engine; snap: Snapshot }) {
@@ -90,7 +90,7 @@ export function SettingsView({ engine, snap }: { engine: Engine; snap: Snapshot 
         <Field label={T.testSounds}>
           <span className="settings-buttons">
             {(["start", "end", "chime"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => void playSound(k === "start" ? "notification" : k, null)}>
+              <button key={k} type="button" onClick={() => void playSound(k === "start" ? "notification" : k, null, s.display.theme)}>
                 {T.soundNames[k]}
               </button>
             ))}
@@ -175,8 +175,8 @@ export function SettingsView({ engine, snap }: { engine: Engine; snap: Snapshot 
         <Field label={T.theme}>
           <select value={s.display.theme} onChange={(e) => set((x) => ({ ...x, display: { ...x.display, theme: e.target.value } }))}>
             {THEMES.map((t) => (
-              <option key={t} value={t}>
-                {T.themes[t] ?? t}
+              <option key={t.id} value={t.id}>
+                {t.name}
               </option>
             ))}
           </select>
@@ -301,7 +301,7 @@ function AdhanFile({ file, onChange }: { file: string | null; onChange: (f: stri
           </button>
           {file && (
             <>
-              <button type="button" onClick={() => void playSound("adhan", file)}>
+              <button type="button" onClick={() => void playSound("adhan", file, "calm")}>
                 {T.test}
               </button>
               <button type="button" onClick={() => void stopSound()}>

@@ -79,7 +79,6 @@ export const TEXT = {
     themeMode: "Light or dark",
     themeModes: { system: "Follow Windows", light: "Light", dark: "Dark" } satisfies Record<ThemeMode, string>,
     theme: "Theme",
-    themes: { calm: "Calm", "8bit": "8-bit" } as Record<string, string>,
     trayIcon: "Tray icon",
     trayIcons: { digits: "Minutes left", ring: "Progress ring" } satisfies Record<TrayIconStyle, string>,
     pill: "Show the floating pill",

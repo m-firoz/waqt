@@ -1,0 +1,78 @@
+{
+  "id": "8bit",
+  "name": "8-bit",
+  "description": "Pixel font, square corners, chunky borders, bold console colours and chiptune tones. Placeholder until the design pass.",
+  "tokens": {
+    "shared": {
+      "--font-ui": "Consolas, \"Cascadia Mono\", monospace",
+      "--font-display": "\"Silkscreen\", Consolas, monospace",
+      "--panel-font": "400 14px/1.45 var(--font-ui)",
+      "--pill-font": "400 13px/1 var(--font-display)",
+      "--radius-pill": "0",
+      "--radius-control": "0",
+      "--pill-border": "2px solid #000000",
+      "--control-border": "2px solid currentColor",
+      "--brand-glyph": "\"★\"",
+
+      "--color-neutral-bg": "#0000bc",
+      "--color-neutral-fg": "#fcfcfc",
+      "--color-open-bg": "#00a800",
+      "--color-open-fg": "#fcfcfc",
+      "--color-closing-bg": "#f8b800",
+      "--color-closing-fg": "#000000",
+      "--color-forbidden-bg": "#a80020",
+      "--color-forbidden-fg": "#fcfcfc",
+      "--color-tahajjud-bg": "#6844fc",
+      "--color-tahajjud-fg": "#fcfcfc",
+      "--color-tick-bg": "rgba(0, 0, 0, 0.35)",
+      "--color-tick-bg-hover": "rgba(0, 0, 0, 0.6)"
+    },
+    "light": {
+      "--color-panel-bg": "#fcfcfc",
+      "--color-panel-fg": "#000000",
+      "--color-muted": "#585858",
+      "--color-accent": "#00a800",
+      "--color-on-accent": "#fcfcfc",
+      "--color-accent-soft": "rgba(0, 168, 0, 0.16)",
+      "--color-control-bg": "#fcfcfc",
+      "--color-control-bg-hover": "#b8f8b8",
+      "--color-notice-bg": "#f8d878",
+      "--color-forbidden-text": "#a80020",
+      "--color-forbidden-soft": "rgba(168, 0, 32, 0.12)",
+      "--color-tahajjud-text": "#4428bc",
+      "--panel-pattern": "none"
+    },
+    "dark": {
+      "--color-panel-bg": "#000000",
+      "--color-panel-fg": "#fcfcfc",
+      "--color-muted": "#a8a8a8",
+      "--color-accent": "#58d854",
+      "--color-on-accent": "#000000",
+      "--color-accent-soft": "rgba(88, 216, 84, 0.2)",
+      "--color-control-bg": "#000000",
+      "--color-control-bg-hover": "#005800",
+      "--color-notice-bg": "#503000",
+      "--color-forbidden-text": "#f87858",
+      "--color-forbidden-soft": "rgba(248, 120, 88, 0.16)",
+      "--color-tahajjud-text": "#b8b8f8",
+      "--panel-pattern": "none"
+    }
+  },
+  "fonts": [{ "family": "Silkscreen", "file": "fonts/Silkscreen-Regular.ttf", "weight": "400" }],
+  "tray": {
+    "renderer": "pixel",
+    "colors": {
+      "neutral": { "fill": "#0000bc", "text": "#fcfcfc" },
+      "open": { "fill": "#00a800", "text": "#fcfcfc" },
+      "closing": { "fill": "#f8b800", "text": "#000000" },
+      "forbidden": { "fill": "#a80020", "text": "#fcfcfc" },
+      "tahajjud": { "fill": "#6844fc", "text": "#fcfcfc" }
+    }
+  },
+  "sounds": {
+    "start": "sounds/start.wav",
+    "end": "sounds/end.wav",
+    "chime": "sounds/chime.wav"
+  },
+  "credits": ["Silkscreen font © 2001 The Silkscreen Project Authors, SIL Open Font License 1.1 (fonts/OFL.txt)"]
+}

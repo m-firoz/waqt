@@ -6,6 +6,8 @@
 // start.wav  — the "notification" start tone: two soft bell notes going up.
 // end.wav    — the end (closing) tone: three warmer notes going down. Clearly different from start.
 // chime.wav  — mosque-mode and Jumu'ah reminders: one small bell strike.
+//
+// Also writes the 8-bit theme's chiptune versions to assets/themes/8bit/sounds/.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -98,9 +100,55 @@ const sounds = {
   },
 };
 
-mkdirSync(OUT, { recursive: true });
-for (const [name, make] of Object.entries(sounds)) {
-  const file = join(OUT, `${name}.wav`);
-  writeFileSync(file, wav(make()));
-  console.log(`wrote ${file}`);
+/**
+ * A chiptune note for the 8-bit theme: a square-ish wave (25% duty, like old consoles),
+ * softened with a little low-pass smoothing, a fast attack and a short decay.
+ */
+function chip(buf, startSec, freq, lengthSec, { duty = 0.25, decay = 0.25 } = {}) {
+  const start = Math.round(startSec * RATE);
+  const end = Math.min(buf.length, start + Math.round(lengthSec * RATE));
+  let smooth = 0;
+  for (let i = start; i < end; i++) {
+    const t = (i - start) / RATE;
+    const phase = (freq * t) % 1;
+    const raw = phase < duty ? 1 : -1;
+    smooth += (raw - smooth) * 0.35; // takes the harsh edge off
+    const env = Math.min(1, t / 0.004) * Math.exp(-t / decay) * Math.min(1, (end - i) / (0.01 * RATE));
+    buf[i] += smooth * env;
+  }
+}
+
+const chipSounds = {
+  // Quick rising arpeggio C5-E5-G5-C6.
+  start: () => {
+    const b = seconds(0.6);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => chip(b, i * 0.07, f, i === 3 ? 0.3 : 0.07));
+    return b;
+  },
+  // Falling G4-E4-C4, lower and slower: clearly the "ending" sound.
+  end: () => {
+    const b = seconds(0.8);
+    [392, 329.63, 261.63].forEach((f, i) => chip(b, i * 0.12, f, i === 2 ? 0.4 : 0.12, { duty: 0.5, decay: 0.35 }));
+    return b;
+  },
+  // Two bright blips, a step apart.
+  chime: () => {
+    const b = seconds(0.6);
+    chip(b, 0, 987.77, 0.08, { duty: 0.125 });
+    chip(b, 0.08, 1318.5, 0.4, { duty: 0.125, decay: 0.2 });
+    return b;
+  },
+};
+
+const outputs = [
+  [OUT, sounds],
+  [join(OUT, "..", "themes", "8bit", "sounds"), chipSounds],
+];
+for (const [dir, set] of outputs) {
+  mkdirSync(dir, { recursive: true });
+  for (const [name, make] of Object.entries(set)) {
+    const file = join(dir, `${name}.wav`);
+    writeFileSync(file, wav(make()));
+    console.log(`wrote ${file}`);
+  }
 }

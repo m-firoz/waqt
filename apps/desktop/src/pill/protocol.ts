@@ -18,6 +18,8 @@ export interface PillView {
   canTick: boolean;
   /** e.g. "Asr" — for the ✓ button's tooltip. */
   tickName?: string;
+  /** The current theme's CSS (fonts + variables), so the pill matches the panel. */
+  themeCss: string;
 }
 
 export interface PillSize {

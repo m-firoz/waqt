@@ -20,6 +20,8 @@ pub const CHIME: &[u8] = include_bytes!("../../../../assets/sounds/chime.wav");
 
 pub enum Clip {
     Builtin(&'static [u8]),
+    /// A sound sent from the frontend, e.g. a theme's own tone.
+    Bytes(Vec<u8>),
     /// A sound file chosen by the user (e.g. an adhan recording: mp3, wav, ogg, flac, m4a).
     File(PathBuf),
 }
@@ -88,6 +90,8 @@ fn play(current: &mut Option<(MixerDeviceSink, Player)>, clip: Clip) -> Result<(
     // Decode first, so a bad file never interrupts what's playing.
     let source = match clip {
         Clip::Builtin(bytes) => Decoder::try_from(Cursor::new(bytes))
+            .map(|d| Box::new(d) as Box<dyn rodio::Source + Send>),
+        Clip::Bytes(bytes) => Decoder::try_from(Cursor::new(bytes))
             .map(|d| Box::new(d) as Box<dyn rodio::Source + Send>),
         Clip::File(path) => {
             let file = File::open(&path).map_err(|e| format!("can't open {}: {e}", path.display()))?;

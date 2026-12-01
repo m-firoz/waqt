@@ -4,12 +4,14 @@ import { getEngine } from "./app/engine";
 import { syncAutostart } from "./app/autostart";
 import { installErrorReporting, log } from "./app/log";
 import { Panel } from "./panel/Panel";
+import { applyThemeCss, cssFor, getTheme, THEME_ISSUES } from "./theme/themes";
 import { startPill } from "./pill/pillController";
 import { startTray } from "./tray/trayController";
 import "./App.css";
 
 let trayStarted = false;
 installErrorReporting();
+for (const issue of THEME_ISSUES) log("warn", `theme: ${issue}`);
 
 /** The main window. It starts the engine, tray and pill, then shows the panel. */
 function App() {
@@ -40,11 +42,12 @@ function App() {
     return () => unsubscribe();
   }, []);
 
-  // Light/dark: follow Windows, or force one. (Full themes arrive in Milestone 11.)
+  // The chosen theme in the chosen light/dark mode ("system" follows Windows).
+  const themeId = snap?.settings.display.theme ?? "calm";
   const themeMode = snap?.settings.display.themeMode ?? "system";
   useEffect(() => {
-    document.documentElement.style.colorScheme = themeMode === "system" ? "light dark" : themeMode;
-  }, [themeMode]);
+    applyThemeCss(cssFor(getTheme(themeId), themeMode));
+  }, [themeId, themeMode]);
 
   if (error) return <main className="container"><p role="alert">Error: {error}</p></main>;
   if (!snap || !engine) return <main className="container"><p>Starting…</p></main>;

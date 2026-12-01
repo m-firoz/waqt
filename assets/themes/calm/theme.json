@@ -1,0 +1,74 @@
+{
+  "id": "calm",
+  "name": "Calm",
+  "description": "Deep greens and night blues, a faint geometric pattern and a crescent. Placeholder until the design pass.",
+  "tokens": {
+    "shared": {
+      "--font-ui": "\"Segoe UI\", system-ui, sans-serif",
+      "--font-display": "\"Segoe UI Semibold\", \"Segoe UI\", system-ui, sans-serif",
+      "--panel-font": "400 14px/1.4 var(--font-ui)",
+      "--pill-font": "600 13px/1 var(--font-ui)",
+      "--radius-pill": "999px",
+      "--radius-control": "6px",
+      "--pill-border": "1px solid rgba(255, 255, 255, 0.18)",
+      "--control-border": "1px solid rgba(127, 127, 127, 0.35)",
+      "--brand-glyph": "\"☾\"",
+
+      "--color-neutral-bg": "#1f3448",
+      "--color-neutral-fg": "#ffffff",
+      "--color-open-bg": "#1b6b4a",
+      "--color-open-fg": "#ffffff",
+      "--color-closing-bg": "#d99a1e",
+      "--color-closing-fg": "#1a1a1a",
+      "--color-forbidden-bg": "#a8322b",
+      "--color-forbidden-fg": "#ffffff",
+      "--color-tahajjud-bg": "#3b3a8f",
+      "--color-tahajjud-fg": "#ffffff",
+      "--color-tick-bg": "rgba(255, 255, 255, 0.18)",
+      "--color-tick-bg-hover": "rgba(255, 255, 255, 0.35)"
+    },
+    "light": {
+      "--color-panel-bg": "#f5f8f6",
+      "--color-panel-fg": "#1c2b25",
+      "--color-muted": "#5f6f68",
+      "--color-accent": "#1b6b4a",
+      "--color-on-accent": "#ffffff",
+      "--color-accent-soft": "rgba(27, 107, 74, 0.13)",
+      "--color-control-bg": "rgba(255, 255, 255, 0.85)",
+      "--color-control-bg-hover": "rgba(27, 107, 74, 0.1)",
+      "--color-notice-bg": "rgba(217, 154, 30, 0.2)",
+      "--color-forbidden-text": "#a8322b",
+      "--color-forbidden-soft": "rgba(168, 50, 43, 0.1)",
+      "--color-tahajjud-text": "#4c4aa8",
+      "--panel-pattern": "url(asset:pattern-light.svg)"
+    },
+    "dark": {
+      "--color-panel-bg": "#0f1a24",
+      "--color-panel-fg": "#e4eee9",
+      "--color-muted": "#93a7a0",
+      "--color-accent": "#4fb286",
+      "--color-on-accent": "#0b1a14",
+      "--color-accent-soft": "rgba(79, 178, 134, 0.16)",
+      "--color-control-bg": "rgba(255, 255, 255, 0.05)",
+      "--color-control-bg-hover": "rgba(79, 178, 134, 0.18)",
+      "--color-notice-bg": "rgba(217, 154, 30, 0.22)",
+      "--color-forbidden-text": "#ef8a80",
+      "--color-forbidden-soft": "rgba(239, 138, 128, 0.12)",
+      "--color-tahajjud-text": "#a9a6ff",
+      "--panel-pattern": "url(asset:pattern-dark.svg)"
+    }
+  },
+  "fonts": [],
+  "tray": {
+    "renderer": "smooth",
+    "colors": {
+      "neutral": { "fill": "#1f3448", "text": "#ffffff" },
+      "open": { "fill": "#1b6b4a", "text": "#ffffff" },
+      "closing": { "fill": "#d99a1e", "text": "#1a1a1a" },
+      "forbidden": { "fill": "#a8322b", "text": "#ffffff" },
+      "tahajjud": { "fill": "#3b3a8f", "text": "#ffffff" }
+    }
+  },
+  "sounds": {},
+  "credits": []
+}
