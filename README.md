@@ -4,7 +4,7 @@ A Windows system-tray prayer timer that helps you **pray on time** while working
 
 Waqt shows a countdown in the tray and in a small always-on-top "pill", plays a gentle tone when each prayer window opens and again before it closes, and lets you tick off each prayer. Prayer times are calculated offline, in your location's time zone.
 
-> **Status:** all 13 v1 milestones are done. Version 0.1.0, being tried out before a 1.0 release.
+> **Status:** version 1.0.0. **[Download the installer](https://github.com/m-firoz/waqt/releases/latest)**
 
 ## Features
 
@@ -33,11 +33,24 @@ The full spec lives in [CLAUDE.md](CLAUDE.md).
 
 ## Install
 
-Build the installer (see Development), then run
-`apps/desktop/src-tauri/target/release/bundle/nsis/Waqt_<version>_x64-setup.exe`.
-It installs for your Windows user only (no administrator rights needed), adds Waqt to the Start menu
-and starts it with Windows (can be turned off in Settings). The installer isn't code-signed yet, so
-Windows SmartScreen may ask you to confirm ("More info" → "Run anyway").
+Works on Windows 10 and 11 (64-bit).
+
+1. Go to the **[latest release](https://github.com/m-firoz/waqt/releases/latest)** and download
+   `Waqt_<version>_x64-setup.exe` (under **Assets**).
+2. Double-click it. Windows may show **"Windows protected your PC"**, because the installer isn't
+   code-signed (that costs money). Click **More info** → **Run anyway**.
+3. Click through the installer. It installs just for you: no administrator password needed.
+4. Waqt starts in the **system tray** (bottom-right, near the clock; it may be under the **^** arrow).
+   Click it to open the schedule.
+5. The first time, Waqt tries to find your location. If it can't, it asks you to pick your city.
+   For automatic location, turn on Windows **Settings → Privacy → Location** and
+   **"Allow desktop apps to access your location"**.
+
+Waqt starts with Windows (you can turn that off in Settings). To remove it, use
+**Settings → Apps** in Windows and uninstall "Waqt". It needs no internet connection.
+
+To build the installer yourself, see Development; it's written to
+`apps/desktop/src-tauri/target/release/bundle/nsis/`.
 
 ## Development
 

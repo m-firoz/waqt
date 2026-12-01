@@ -1,6 +1,6 @@
 [package]
 name = "waqt"
-version = "0.1.0"
+version = "1.0.0"
 description = "Waqt — Windows system-tray prayer timer"
 authors = ["Waqt"]
 edition = "2024"

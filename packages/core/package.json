@@ -1,7 +1,7 @@
 {
   "name": "@waqt/core",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Pure prayer-time and reminder logic for Waqt (no Tauri, DOM, storage or OS imports)",
   "type": "module",
   "main": "./src/index.ts",

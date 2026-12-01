@@ -348,5 +348,6 @@ Packaging notes (Milestone 13):
   - Mascot art: **Claude Mascot Pack** from getillustrations.com (free; "commercial and personal use license"; page metadata says "with credit" → credit getillustrations.com in the mod's README/About). Use the supplied SVGs as-is; animate only the whole picture (bob, fade, glow) — never redraw the character.
   - Shortlist: `in-glowing-aura` (prayer opens), `artboard-4cla` (alt. announcement), `thinking-pixel-bubble` (closing warning), `with-success-checkmark` (prayed), `sleeping-soundly` (night/Tahajjud), `baking-steaming-pie` (iftar), `examining-green-globe` / `refresh-sync-pixel` (location updated), `idea-lightbulb-pixel` (idle), `holding-ancient-scroll` (Hijri/date). Avoid angry/crying/error art — no guilt-tripping.
 - **v2:** Phone PWA reusing `packages/core`, plus a sync adapter for `Storage` (backend chosen then).
+  - **Stats** from the user's own activity and log (requested after v1). Keep to the v1 spirit: private, no guilt — no "missed" wording or streak pressure; details to be decided when v2 starts.
 - **v3:** Server-sent Web Push for iPhone alerts; skip alerts on one device when the prayer is ticked on the other.
 - Windows 11 Widgets Board, Rainmeter skin, Bangla localisation.
