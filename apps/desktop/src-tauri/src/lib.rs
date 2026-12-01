@@ -9,9 +9,43 @@ use tauri::{
 /// Prefix for the pill's right-click menu item ids; the rest of the id is the action.
 const PILL_MENU_PREFIX: &str = "pill:";
 
-/// How often the frontend is told to recompute. Driving updates from Rust keeps time even
-/// while the window is hidden (a hidden webview may slow its own timers).
-const TICK_INTERVAL: Duration = Duration::from_secs(5);
+/// How often the background loop runs (it keeps the pill on top each time).
+const LOOP_INTERVAL: Duration = Duration::from_secs(1);
+/// The frontend is told to recompute every this many loops (5 s). Driving updates from Rust
+/// keeps time even while the window is hidden (a hidden webview may slow its own timers).
+const TICK_EVERY_LOOPS: u32 = 5;
+
+/// The taskbar is also an always-on-top window: clicking it (or its clock) brings it above the
+/// pill, hiding a pill parked on the taskbar. Re-assert the pill's place at the top of the
+/// always-on-top group, without activating it or moving it.
+#[cfg(windows)]
+fn keep_pill_on_top(app: &AppHandle) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
+    };
+    let Some(pill) = app.get_webview_window("pill") else { return };
+    if !pill.is_visible().unwrap_or(false) {
+        return;
+    }
+    let Ok(hwnd) = pill.hwnd() else { return };
+    // Window handles can't cross threads directly; pass the raw value and act on the UI thread.
+    let raw = hwnd.0 as isize;
+    let _ = app.run_on_main_thread(move || unsafe {
+        let _ = SetWindowPos(
+            HWND(raw as *mut core::ffi::c_void),
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+        );
+    });
+}
+
+#[cfg(not(windows))]
+fn keep_pill_on_top(_app: &AppHandle) {}
 
 /// Show and focus the main (panel) window.
 fn show_main_window(app: &AppHandle) {
@@ -130,9 +164,16 @@ pub fn run() {
                 .build(app)?;
 
             let handle = app.handle().clone();
-            thread::spawn(move || loop {
-                thread::sleep(TICK_INTERVAL);
-                let _ = handle.emit("waqt://tick", ());
+            thread::spawn(move || {
+                let mut n: u32 = 0;
+                loop {
+                    thread::sleep(LOOP_INTERVAL);
+                    keep_pill_on_top(&handle);
+                    n = n.wrapping_add(1);
+                    if n % TICK_EVERY_LOOPS == 0 {
+                        let _ = handle.emit("waqt://tick", ());
+                    }
+                }
             });
             Ok(())
         })

@@ -4890,6 +4890,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-single-instance",
  "tauri-plugin-sql",
+ "windows",
 ]
 
 [[package]]

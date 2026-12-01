@@ -19,6 +19,10 @@ tauri = { version = "2", features = ["tray-icon"] }
 # Pinned to 2.6.x: 2.7.0 was only a day old when added (pnpm's release-age safety rule).
 tauri-plugin-sql = { version = "~2.6.0", features = ["sqlite"] }
 
+# Same version Tauri itself uses (no extra download); only for keeping the pill above the taskbar.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-autostart = "2.7"
 tauri-plugin-single-instance = "2.5"

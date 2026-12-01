@@ -194,6 +194,7 @@ Implementation notes (Milestone 7):
 - Click opens the panel; press-and-move drags. The ✓ button appears when the open prayer can be ticked and brightens on hover.
 - Right-click: Hide for 1 hour · Hide until the next prayer · Turn off the pill · Open Waqt. The menu is built in Rust (`show_pill_menu`): a menu owned by a non-focusable window doesn't receive clicks reliably, so the pill is made focusable only while the menu is open.
 - The tray item always reflects the pill's real state: "Hide pill" (turns it off) · "Show pill now (hidden until 17:26)" · "Show pill". Temporary hiding lives in the engine and isn't saved; a restart shows the pill again.
+- The taskbar is also always-on-top, and clicking it (or its clock) brings it above the pill. Rust re-asserts the pill at the top of the always-on-top group once a second (`keep_pill_on_top`, Win32 `SetWindowPos` with no activate/move/resize), using the same `windows` crate version as Tauri.
 - Position is saved as `display.pillPosition` (physical pixels). The pill may sit anywhere on a screen, **taskbars included**, on any monitor. On startup it's restored if still on a connected screen, otherwise it goes to the bottom-right of the main screen above the taskbar. If it grows at a screen edge it's pulled back on screen (`src/pill/placement.ts`, tested).
 - Colours/fonts/radii come from CSS variables in `src/theme/tokens.css` (placeholder until Milestone 11).
 
