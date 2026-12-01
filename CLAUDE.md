@@ -154,7 +154,9 @@ Decisions made while building it:
 
 - Calculate with JavaScript's built-in `Intl.DateTimeFormat` using the `islamic-umalqura` calendar (verify WebView2 support).
 - **Day offset setting: −2 to +2, default 0**, also adjustable quickly from the tray menu (Bangladesh starts months by local moon sighting, so the user nudges it when needed).
-- On the 29th of a Hijri month, the tooltip/panel shows a small hint: "Moon sighting tonight — check the date tomorrow".
+- On the 29th of a Hijri month, the tooltip/panel shows a small hint: "Moon sighting tonight — check the date tomorrow" (all through the 29th, including its evening).
+- **The Hijri date moves to the next day at Maghrib** (the Islamic day starts at sunset). So Ramadan mode switches on the evening before the first fast (suhoor countdown that night) and off at Maghrib on the last day.
+- Month names come from our own table (e.g. "21 Jumada al-Akhirah 1448"), not ICU, so text is identical in Node and WebView2. The app should call `isHijriSupported()` at startup.
 - Shown in tray tooltip and panel header.
 
 ---

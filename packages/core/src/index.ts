@@ -11,6 +11,8 @@ export * from "./schedule";
 export * from "./reminders";
 export * from "./pill";
 export * from "./log";
+export * from "./settings";
+export * from "./hijri";
 export { STRINGS, formatCountdown, formatMinutes } from "./strings";
 export {
   addDays,
