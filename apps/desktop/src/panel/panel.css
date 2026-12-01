@@ -276,3 +276,27 @@ body {
 .panel button.log-cell.is-prayed:hover {
   filter: brightness(1.1);
 }
+
+/* About */
+.about h2 {
+  margin: 0 0 var(--space-2);
+}
+.about-credits {
+  padding-left: var(--space-3);
+}
+.about-credits li {
+  margin-bottom: var(--space-1);
+}
+.panel button.about-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.about-licence pre {
+  white-space: pre-wrap;
+  font-size: 0.75rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}

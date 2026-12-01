@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type Tab = "today" | "log" | "settings";
+export type Tab = "today" | "log" | "settings" | "about";
 
 let setter: ((tab: Tab) => void) | null = null;
 let pending: Tab | null = null;

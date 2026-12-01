@@ -45,13 +45,37 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Waqt",
+    "homepage": "https://github.com/m-firoz/waqt",
+    "copyright": "© 2026 Muhtasim Firoz. MIT licence.",
+    "license": "MIT",
+    "licenseFile": "../../../LICENSE",
+    "category": "Utility",
+    "shortDescription": "Prayer timer for the Windows system tray",
+    "longDescription": "Waqt helps you pray on time while working at your PC: a tray countdown, a small always-on-top pill, gentle sounds and a private prayer log. Works offline.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false,
+        "startMenuFolder": "Waqt"
+      }
+    }
   }
 }

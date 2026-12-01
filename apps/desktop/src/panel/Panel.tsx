@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Engine, Snapshot } from "../app/engine";
 import { LocationPicker } from "../location/LocationPicker";
+import { AboutView } from "./AboutView";
 import { LogView } from "./LogView";
 import { registerTabSetter, type Tab } from "./nav";
 import { SettingsView } from "./SettingsView";
@@ -31,7 +32,7 @@ export function Panel({ engine, snap }: { engine: Engine; snap: Snapshot }) {
       </header>
 
       <nav className="panel-tabs" role="tablist">
-        {(["today", "log", "settings"] as const).map((t) => (
+        {(["today", "log", "settings", "about"] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
             {TEXT.tabs[t]}
           </button>
@@ -39,10 +40,12 @@ export function Panel({ engine, snap }: { engine: Engine; snap: Snapshot }) {
       </nav>
 
       <main className="panel-body" role="tabpanel">
-        {snap.locationMissing && tab !== "settings" ? (
+        {snap.locationMissing && tab !== "settings" && tab !== "about" ? (
           <LocationPicker engine={engine} snap={snap} />
         ) : tab === "today" ? (
           <TodayView engine={engine} snap={snap} />
+        ) : tab === "about" ? (
+          <AboutView />
         ) : tab === "log" ? (
           <LogView engine={engine} snap={snap} />
         ) : (

@@ -185,6 +185,37 @@ fn write_state(app: AppHandle, json: String) -> Result<String, String> {
     Ok(path.display().to_string())
 }
 
+/// Open one of the About page's links in the default browser. Only these fixed addresses can
+/// be opened, so the window can never be used to launch anything else.
+#[tauri::command]
+fn open_link(id: String) -> Result<(), String> {
+    let url = match id.as_str() {
+        "repo" => "https://github.com/m-firoz/waqt",
+        "adhan" => "https://github.com/batoulapps/adhan-js",
+        "luxon" => "https://moment.github.io/luxon/",
+        "geonames" => "https://www.geonames.org/",
+        "tauri" => "https://tauri.app/",
+        "react" => "https://react.dev/",
+        "rodio" => "https://github.com/RustAudio/rodio",
+        "symphonia" => "https://github.com/pdeljanov/Symphonia",
+        "silkscreen" => "https://github.com/googlefonts/silkscreen",
+        "sqlite" => "https://sqlite.org/copyright.html",
+        "webview2" => "https://developer.microsoft.com/microsoft-edge/webview2/",
+        _ => return Err(format!("unknown link '{id}'")),
+    };
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Lets the (often hidden) window report status and errors to the terminal/log.
 #[tauri::command]
 fn frontend_log(level: String, message: String) {
@@ -217,7 +248,8 @@ pub fn run() {
             stop_sound,
             session_state,
             locate,
-            write_state
+            write_state,
+            open_link
         ])
         .on_menu_event(on_app_menu_event)
         .setup(|app| {

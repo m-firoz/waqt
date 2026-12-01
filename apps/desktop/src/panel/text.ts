@@ -5,7 +5,16 @@
 import type { ForbiddenKind, HighLatitudeRuleId, Madhab, Prayer, RamadanMode, StartTone, ThemeMode, TimeFormat, TrayIconStyle } from "@waqt/core";
 
 export const TEXT = {
-  tabs: { today: "Today", log: "Log", settings: "Settings" },
+  tabs: { today: "Today", log: "Log", settings: "Settings", about: "About" },
+  about: {
+    tagline: "A prayer timer for the Windows system tray, to help you pray on time while you work.",
+    licence: "Free and open source under the MIT licence:",
+    privacy: "Everything stays on this PC: prayer times are calculated locally, your log is stored locally, and Waqt doesn't send data anywhere.",
+    credits: "Credits",
+    geonames: "City data © GeoNames (geonames.org), used under Creative Commons Attribution 4.0.",
+    ownWork: "Waqt's icon and its built-in and 8-bit sounds were made for Waqt and are covered by its MIT licence.",
+    oflTitle: "Silkscreen font licence (SIL Open Font License 1.1)",
+  },
   today: {
     next: "Next",
     now: "Now",
