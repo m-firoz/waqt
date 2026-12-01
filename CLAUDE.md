@@ -337,7 +337,7 @@ Implementation notes (Milestone 12):
 Packaging notes (Milestone 13):
 - `pnpm build` → `apps/desktop/src-tauri/target/release/bundle/nsis/Waqt_<version>_x64-setup.exe`. Per-user install (no admin), Start-menu folder "Waqt", English only, WebView2 bootstrapper embedded (installs the runtime only if missing). Not code-signed (signing certificates cost money; flag before buying one), so SmartScreen may warn.
 - Tauri's JS packages must be on the same major.minor as the Rust crates or `tauri build` refuses: `@tauri-apps/api` ~2.12 ↔ `tauri` 2.12.x, `plugin-autostart` 2.7 ↔ 2.7.
-- App icon: `assets/app-icon.svg` (our own: palm tree on desert dunes under a moon at dusk; no crescent-and-star) → `pnpm tauri icon ../../assets/app-icon.svg` in apps/desktop. Mobile icon folders are git-ignored.
+- App icon: `assets/app-icon.png` — pixel-art palm tree, dunes, moon and stars at dusk, **supplied by the user** (1024×1024, transparent corners) → `pnpm tauri icon ../../assets/app-icon.png` in apps/desktop. (Earlier drawn icons were replaced; never reintroduce a crescent-and-star.) Mobile icon folders are git-ignored.
 - About tab (`src/panel/AboutView.tsx`): version, MIT licence, repo, privacy note, credits with licences (adhan-js, Luxon, GeoNames, Tauri, React, rodio, Symphonia MPL-2.0, SQLite, Silkscreen OFL with full licence text, WebView2) and theme credits. Links open via the Rust `open_link` command, which only knows a fixed list of addresses.
 
 ---

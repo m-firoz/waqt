@@ -59,7 +59,7 @@ pnpm build       # release build + NSIS installer
 - Sound: [rodio](https://github.com/RustAudio/rodio) (MIT/Apache-2.0) with [Symphonia](https://github.com/pdeljanov/Symphonia) decoders (MPL-2.0)
 - Storage: [SQLite](https://sqlite.org/) (public domain)
 - 8-bit theme font: [Silkscreen](https://github.com/googlefonts/silkscreen) (SIL OFL 1.1)
-- The app icon and all sounds were made for Waqt (MIT).
+- All sounds were made for Waqt (MIT). The app icon was provided by the project's author.
 
 ## License
 
