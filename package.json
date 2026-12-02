@@ -1,7 +1,7 @@
 {
   "name": "waqt",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Windows system-tray prayer timer",
   "scripts": {
     "test": "pnpm -r --if-present test",
