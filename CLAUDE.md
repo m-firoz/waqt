@@ -350,6 +350,7 @@ Packaging notes (Milestone 13):
 - **v2:** Phone PWA reusing `packages/core`, plus a sync adapter for `Storage` (backend chosen then).
   - **Stats** from the user's own activity and log (requested after v1). Keep to the v1 spirit: private, no guilt — no "missed" wording or streak pressure; details to be decided when v2 starts.
   - **Pill presets**: save several named pill looks (background, text colour, font, bold, blob on/off and colour, size…) and switch between them.
+  - **Livelier sky strip** (panel header, `SunPathHeader`): the user finds the current day and night pictures boring and lifeless — redesign them to feel alive (ideas to be agreed then).
   - **More pill fonts** and **more pill decorations** beyond the blob (ideas to be agreed then; same rules: transforms only, still when Windows animations are off).
 - **v3:** Server-sent Web Push for iPhone alerts; skip alerts on one device when the prayer is ticked on the other.
 - Windows 11 Widgets Board, Rainmeter skin, Bangla localisation.
