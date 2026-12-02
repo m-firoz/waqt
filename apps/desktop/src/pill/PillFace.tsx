@@ -50,7 +50,8 @@ export function PillFace({
           </span>
         </span>
       )}
-      {custom && <span className={`pill__dot pill__dot--${view.mode}`} aria-hidden="true" />}
+      {/* Only states worth noticing get a dot; a plain countdown (e.g. after ticking) has none. */}
+      {custom && view.mode !== "neutral" && <span className={`pill__dot pill__dot--${view.mode}`} aria-hidden="true" />}
       <span className="pill__label">{view.label}</span>
       {tick}
     </div>

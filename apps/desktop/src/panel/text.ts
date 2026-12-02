@@ -15,7 +15,7 @@ export const TEXT = {
     ownColours: "My own colours",
     background: "Background",
     text: "Text",
-    dotHint: "With your own colours, a small dot shows the state: open, closing, don't pray, Tahajjud.",
+    dotHint: "With your own colours, a small dot shows the state: open, closing, don't pray, Tahajjud. No dot while it's just counting down.",
     font: "Font",
     fonts: { theme: "From the theme", segoe: "Segoe UI", georgia: "Georgia", consolas: "Consolas" },
     size: "Size",
